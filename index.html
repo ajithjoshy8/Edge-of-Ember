@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>2500m Survival World Prototype</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body { margin: 0; overflow: hidden; background: #7ec8e3; font-family: -apple-system, BlinkMacSystemFont, sans-serif; touch-action: none; }
+    #hud {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
+    }
+    .panel {
+      background: rgba(15, 23, 30, 0.72); backdrop-filter: blur(6px);
+      color: #f4f7f9; padding: 10px 14px; border-radius: 12px;
+      font-size: 13px; line-height: 1.45; border: 1px solid rgba(255,255,255,0.15);
+      pointer-events: auto;
+    }
+    #zone-title { font-weight: 700; font-size: 15px; color: #7dd3fc; }
+    #controls-right { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+    button, select {
+      background: #0284c7; color: white; border: none; border-radius: 10px;
+      padding: 9px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    button.active { background: #ea580c; }
+    select { background: rgba(15, 23, 30, 0.85); border: 1px solid rgba(255,255,255,0.25); }
+    #joy-zone {
+      position: fixed; bottom: 26px; left: 26px; width: 116px; height: 116px;
+      background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.45);
+      border-radius: 50%; z-index: 10;
+    }
+    #joy-stick {
+      position: absolute; top: 36px; left: 36px; width: 40px; height: 40px;
+      background: rgba(255,255,255,0.88); border-radius: 50%; pointer-events: none;
+    }
+    #hint {
+      position: fixed; bottom: 14px; right: 16px; color: rgba(255,255,255,0.85);
+      background: rgba(0,0,0,0.45); padding: 6px 10px; border-radius: 8px;
+      font-size: 11px; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="panel">
+      <div id="zone-title">South Cove (Spawn)</div>
+      <div id="coords">X: 0m | Z: 930m | Alt: 4m</div>
+      <div id="speed-readout">Mode: On Foot (5 m/s)</div>
+    </div>
+    <div id="controls-right" class="panel">
+      <button id="bike-btn">🏍️ Mount Bike (100 km/h)</button>
+      <select id="tp-select">
+        <option value="">📍 Teleport to Landmark...</option>
+        <option value="0,930">1. Beached Trawler (South)</option>
+        <option value="-150,80">2. Fallen Colossus (Center)</option>
+        <option value="-900,-180">3. Red Spire (West Quarry)</option>
+        <option value="860,120">4. Sunken Lighthouse (East)</option>
+        <option value="40,-940">5. Summit Radio Mast (North)</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="joy-zone"><div id="joy-stick"></div></div>
+  <div id="hint">Left Stick: Move/Steer • Right Screen: Look</div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+    // =========================================================
+    // 1. SCENE, CAMERA & RENDERER (Mobile-Optimized)
+    // =========================================================
+    const MAP_SIZE = 2500;
+    const HALF_MAP = MAP_SIZE / 2; // -1250 to +1250
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.FogExp2(0x87ceeb, 0.00085);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.5, 1600);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.1);
+    sunLight.position.set(500, 900, 400);
+    scene.add(sunLight);
+
+    // =========================================================
+    // 2. MATHEMATICAL TERRAIN HEIGHT FUNCTION: getHeight(x, z)
+    // =========================================================
+    function getHeight(x, z) {
+      // Smooth island falloff toward the +/- 1250m edges
+      const nx = x / HALF_MAP;
+      const nz = z / HALF_MAP;
+      const edgeDist = Math.max(Math.abs(nx), Math.abs(nz));
+      const radialDist = Math.sqrt(nx * nx + nz * nz);
+      const mask = Math.max(0, 1 - Math.pow(Math.max(edgeDist * 0.92, radialDist * 0.78), 3.4));
+
+      // Rolling base hills
+      let h = (Math.sin(x * 0.0045) * Math.cos(z * 0.0045) * 16) +
+              (Math.sin(x * 0.012 + z * 0.009) * 5);
+
+      // South Cove gentle sandy slope (Z > +500)
+      if (z > 450) {
+        const beachFactor = Math.min(1, (z - 450) / 650);
+        h = h * (1 - beachFactor * 0.75) + 3.5;
+      }
+
+      // West Quarry terraced rocky plateau (X < -600)
+      const quarryDist = Math.hypot((x + 920) / 380, (z + 180) / 500);
+      if (quarryDist < 1.3) {
+        const qBoost = Math.max(0, 1 - quarryDist / 1.3);
+        h += Math.floor(qBoost * 4) * 9 + qBoost * 12;
+      }
+
+      // East Marsh low wetlands (X > +500)
+      const marshDist = Math.hypot((x - 860) / 420, (z - 100) / 520);
+      if (marshDist < 1.2) {
+        const mDrop = Math.max(0, 1 - marshDist / 1.2);
+        h = h * (1 - mDrop * 0.85) + 0.8;
+      }
+
+      // North Peak mountain mass up to +160m around (40, -980)
+      const peakDist = Math.hypot((x - 40) / 560, (z + 960) / 480);
+      if (peakDist < 1.25) {
+        const pFactor = Math.pow(Math.max(0, 1 - peakDist / 1.25), 1.65);
+        h += pFactor * 158;
+      }
+
+      // Apply island coastline falloff (-8m ocean floor at outer rim)
+      return (h + 6) * mask - 6;
+    }
+
+    // =========================================================
+    // 3. BUILD TERRAIN MESH & OCEAN WATER
+    // =========================================================
+    const SEGMENTS = 220;
+    const terrainGeo = new THREE.PlaneGeometry(MAP_SIZE, MAP_SIZE, SEGMENTS, SEGMENTS);
+    terrainGeo.rotateX(-Math.PI / 2);
+
+    const posAttr = terrainGeo.attributes.position;
+    const colors = new Float32Array(posAttr.count * 3);
+    const color = new THREE.Color();
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const z = posAttr.getZ(i);
+      const y = getHeight(x, z);
+      posAttr.setY(i, y);
+
+      // Biome & elevation vertex coloring
+      if (y < 0.4) {
+        color.setHex(0xc2b280); // Submerged / wet sand
+      } else if (y < 3.8 && z > 350) {
+        color.setHex(0xe6d39c); // South Cove golden sand
+      } else if (x > 520 && y < 4.5) {
+        color.setHex(0x4a5d3f); // East Marsh olive mud
+      } else if (x < -620 && y > 14) {
+        color.setHex(0x9a5b44); // West Quarry red laterite rock
+      } else if (y > 95) {
+        color.setHex(0xd6dce5); // North Peak alpine slate/frost
+      } else if (y > 52) {
+        color.setHex(0x64748b); // Mountain granite
+      } else {
+        color.setHex(0x3f7d3a); // Central Timberland forest green
+      }
+      colors[i * 3] = color.r;
+      colors[i * 3 + 1] = color.g;
+      colors[i * 3 + 2] = color.b;
+    }
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    terrainGeo.computeVertexNormals();
+
+    const terrainMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.9,
+      metalness: 0.05
+    });
+    const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+    scene.add(terrainMesh);
+
+    // Ocean Plane at y = 0
+    const oceanGeo = new THREE.PlaneGeometry(MAP_SIZE * 1.8, MAP_SIZE * 1.8);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanMat = new THREE.MeshStandardMaterial({
+      color: 0x0ea5e9,
+      transparent: true,
+      opacity: 0.82,
+      roughness: 0.25
+    });
+    const ocean = new THREE.Mesh(oceanGeo, oceanMat);
+    ocean.position.y = 0;
+    scene.add(ocean);
+
+    // =========================================================
+    // 4. ROAD NETWORK RIBBONS (Coastal Ring + North-South Trail)
+    // =========================================================
+    function createRoadRibbon(points, width = 9, hexColor = 0x7c6a53, closed = false) {
+      const curve = new THREE.CatmullRomCurve3(
+        points.map(([x, z]) => new THREE.Vector3(x, 0, z)),
+        closed
+      );
+      const divisions = closed ? 260 : 140;
+      const sampled = curve.getSpacedPoints(divisions);
+
+      const vertices = [];
+      const indices = [];
+
+      for (let i = 0; i < sampled.length; i++) {
+        const p = sampled[i];
+        const next = sampled[(i + 1) % sampled.length];
+        const prev = sampled[(i - 1 + sampled.length) % sampled.length];
+        const tangent = new THREE.Vector3().subVectors(next, prev).normalize();
+        const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+
+        const left = p.clone().addScaledVector(normal, width * 0.5);
+        const right = p.clone().addScaledVector(normal, -width * 0.5);
+
+        // Snap slightly above terrain height so there is zero z-fighting
+        left.y = Math.max(0.35, getHeight(left.x, left.z)) + 0.25;
+        right.y = Math.max(0.35, getHeight(right.x, right.z)) + 0.25;
+
+        vertices.push(left.x, left.y, left.z, right.x, right.y, right.z);
+
+        if (i < sampled.length - 1) {
+          const base = i * 2;
+          indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: hexColor,
+        roughness: 0.95,
+        side: THREE.DoubleSide
+      });
+      scene.add(new THREE.Mesh(geo, mat));
+    }
+
+    // Coastal Ring Road (Loop)
+    createRoadRibbon([
+      [0, 880], [-520, 760], [-820, 320], [-860, -180],
+      [-650, -560], [0, -600], [640, -520], [840, 100],
+      [740, 620], [380, 850]
+    ], 10, 0x857156, true);
+
+    // Central Logging Trail + Summit Switchback
+    createRoadRibbon([
+      [0, 920], [-80, 480], [-150, 50], [-60, -320],
+      [0, -580], [-140, -740], [150, -860], [40, -965]
+    ], 7.5, 0x6b5842, false);
+
+    // =========================================================
+    // 5. FIVE LANDMARKS & NAVIGATION BEACONS
+    // =========================================================
+    const beacons = [];
+
+    function addBeaconBeam(x, y, z, colorHex, height = 140) {
+      const beamGeo = new THREE.CylinderGeometry(1.2, 3.2, height, 12, 1, true);
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide
+      });
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.position.set(x, y + height / 2, z);
+      scene.add(beam);
+      beacons.push(beam);
+    }
+
+    // Landmark 1: Beached Trawler (South Cove: 0, 950)
+    {
+      const lx = 0, lz = 950, ly = getHeight(lx, lz);
+      const trawler = new THREE.Group();
+      const hull = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 5, 24),
+        new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.8 })
+      );
+      hull.position.y = 2;
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(6, 4.5, 7),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+      );
+      cabin.position.set(0, 6, -3);
+      const mast = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.35, 16),
+        new THREE.MeshStandardMaterial({ color: 0x475569 })
+      );
+      mast.position.set(0, 9, 4);
+      trawler.add(hull, cabin, mast);
+      trawler.position.set(lx, ly - 0.5, lz);
+      trawler.rotation.set(0.12, 0.45, -0.22); // Tilted in sand
+      scene.add(trawler);
+      addBeaconBeam(lx, ly, lz, 0x38bdf8, 110);
+    }
+
+    // Landmark 2: Fallen Colossus Giant Log Bridge (Center: -150, 50)
+    {
+      const lx = -150, lz = 50, ly = getHeight(lx, lz);
+      const log = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 4.2, 54, 12),
+        new THREE.MeshStandardMaterial({ color: 0x4a3219, roughness: 0.95 })
+      );
+      log.position.set(lx, ly + 2.5, lz);
+      log.rotation.set(Math.PI / 2, 0.25, 0.08);
+      scene.add(log);
+      addBeaconBeam(lx, ly, lz, 0x4ade80, 120);
+    }
+
+    // Landmark 3: Red Spire & Quarry Crane (West: -920, -180)
+    {
+      const lx = -920, lz = -180, ly = getHeight(lx, lz);
+      const spire = new THREE.Mesh(
+        new THREE.ConeGeometry(14, 52, 7),
+        new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.9 })
+      );
+      spire.position.set(lx, ly + 24, lz);
+      const craneBoom = new THREE.Mesh(
+        new THREE.BoxGeometry(28, 1.5, 1.5),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15 })
+      );
+      craneBoom.position.set(lx + 10, ly + 44, lz);
+      craneBoom.rotation.z = 0.2;
+      scene.add(spire, craneBoom);
+      addBeaconBeam(lx, ly + 35, lz, 0xfb923c, 120);
+    }
+
+    // Landmark 4: Sunken Lighthouse (East Marsh: +880, +120)
+    let lighthouseLight;
+    {
+      const lx = 880, lz = 120, ly = getHeight(lx, lz);
+      const tower = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 5.2, 38, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })
+      );
+      tower.position.set(lx, ly + 18, lz);
+      tower.rotation.z = 0.14; // Slightly sinking/leaning
+      const lantern = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.6, 2.6, 4, 10),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      lantern.position.set(lx - 2.6, ly + 38, lz);
+      lighthouseLight = new THREE.PointLight(0xfef08a, 3, 180);
+      lighthouseLight.position.copy(lantern.position);
+      scene.add(tower, lantern, lighthouseLight);
+      addBeaconBeam(lx, ly + 30, lz, 0xfef08a, 120);
+    }
+
+    // Landmark 5: Summit Radio Mast (North Peak: +40, -980)
+    let summitBlink;
+    {
+      const lx = 40, lz = -980, ly = getHeight(lx, lz);
+      const baseBunker = new THREE.Mesh(
+        new THREE.BoxGeometry(12, 5, 10),
+        new THREE.MeshStandardMaterial({ color: 0x334155 })
+      );
+      baseBunker.position.set(lx, ly + 2, lz);
+      const mast = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.4, 1.4, 65, 8),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+      );
+      mast.position.set(lx, ly + 34, lz);
+      summitBlink = new THREE.Mesh(
+        new THREE.SphereGeometry(2.2, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xff2222 })
+      );
+      summitBlink.position.set(lx, ly + 67, lz);
+      scene.add(baseBunker, mast, summitBlink);
+      addBeaconBeam(lx, ly + 50, lz, 0xf87171, 160);
+    }
+
+    // =========================================================
+    // 6. SCATTERED ZONE TREES & ROCKS (Lightweight Instances)
+    // =========================================================
+    const treeCount = 420;
+    const trunkGeo = new THREE.CylinderGeometry(0.4, 0.6, 5, 6);
+    const crownGeo = new THREE.ConeGeometry(2.6, 7, 7);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21 });
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0x22543d });
+
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
+    const crowns = new THREE.InstancedMesh(crownGeo, crownMat, treeCount);
+    const dummy = new THREE.Object3D();
+
+    let placed = 0;
+    for (let i = 0; i < 1200 && placed < treeCount; i++) {
+      const rx = (Math.random() - 0.5) * 2100;
+      const rz = (Math.random() - 0.5) * 2100;
+      const ry = getHeight(rx, rz);
+      // Place trees mainly in Timberland & mid-elevations
+      if (ry > 3.5 && ry < 68 && rx > -620 && rx < 560) {
+        const scale = 0.8 + Math.random() * 0.9;
+        dummy.position.set(rx, ry + 2.5 * scale, rz);
+        dummy.scale.set(scale, scale, scale);
+        dummy.rotation.y = Math.random() * Math.PI;
+        dummy.updateMatrix();
+        trunks.setMatrixAt(placed, dummy.matrix);
+
+        dummy.position.set(rx, ry + 6.8 * scale, rz);
+        dummy.updateMatrix();
+        crowns.setMatrixAt(placed, dummy.matrix);
+        placed++;
+      }
+    }
+    trunks.count = placed;
+    crowns.count = placed;
+    scene.add(trunks, crowns);
+
+    // =========================================================
+    // 7. PLAYER / BIKE MOVEMENT & TOUCH CONTROLS
+    // =========================================================
+    const player = {
+      pos: new THREE.Vector3(0, getHeight(0, 930) + 2, 930),
+      yaw: 0,
+      pitch: -0.06,
+      onBike: false,
+      currentSpeed: 0
+    };
+
+    const bikeBtn = document.getElementById('bike-btn');
+    bikeBtn.addEventListener('click', () => {
+      player.onBike = !player.onBike;
+      bikeBtn.classList.toggle('active', player.onBike);
+      bikeBtn.textContent = player.onBike ? '🚶 Dismount Bike' : '🏍️ Mount Bike (100 km/h)';
+    });
+
+    document.getElementById('tp-select').addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      const [tx, tz] = e.target.value.split(',').map(Number);
+      player.pos.set(tx, getHeight(tx, tz) + 2.2, tz);
+      player.currentSpeed = 0;
+      e.target.value = '';
+    });
+
+    // Virtual Joystick
+    let joyInput = { x: 0, z: 0 };
+    let joyTouchId = null;
+    const joyZone = document.getElementById('joy-zone');
+    const joyStick = document.getElementById('joy-stick');
+
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      joyTouchId = e.changedTouches[0].identifier;
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          const rect = joyZone.getBoundingClientRect();
+          const dx = Math.max(-38, Math.min(38, t.clientX - (rect.left + 58)));
+          const dy = Math.max(-38, Math.min(38, t.clientY - (rect.top + 58)));
+          joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+          joyInput = { x: dx / 38, z: dy / 38 };
+        }
+      }
+    }, { passive: false });
+
+    const resetJoy = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          joyTouchId = null;
+          joyStick.style.transform = 'translate(0px, 0px)';
+          joyInput = { x: 0, z: 0 };
+        }
+      }
+    };
+    joyZone.addEventListener('touchend', resetJoy);
+    joyZone.addEventListener('touchcancel', resetJoy);
+
+    // Camera Touch Drag (Right side of screen)
+    let lookTouchId = null;
+    let lastLook = { x: 0, y: 0 };
+    window.addEventListener('touchstart', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.clientX > window.innerWidth * 0.35 && lookTouchId === null) {
+          lookTouchId = t.identifier;
+          lastLook = { x: t.clientX, y: t.clientY };
+        }
+      }
+    });
+    window.addEventListener('touchmove', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) {
+          player.yaw -= (t.clientX - lastLook.x) * 0.0055;
+          player.pitch = Math.max(-0.7, Math.min(0.7, player.pitch - (t.clientY - lastLook.y) * 0.0045));
+          lastLook = { x: t.clientX, y: t.clientY };
+        }
+      }
+    });
+    window.addEventListener('touchend', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) lookTouchId = null;
+      }
+    });
+
+    // =========================================================
+    // 8. ZONE DETECTION & ATMOSPHERE SHIFT
+    // =========================================================
+    const zoneTitleEl = document.getElementById('zone-title');
+    const coordsEl = document.getElementById('coords');
+    const speedEl = document.getElementById('speed-readout');
+
+    function getZoneInfo(x, z, y) {
+      if (z < -500 && y > 35) return { name: 'North Peak & Relay', fog: 0xcbd5e1 };
+      if (x < -600) return { name: 'West Quarry & Cliffs', fog: 0xd6b899 };
+      if (x > 500) return { name: 'East Marsh & Ruins', fog: 0x8ea38c };
+      if (z > 500) return { name: 'South Cove (Spawn)', fog: 0x87ceeb };
+      return { name: 'Central Timberland', fog: 0x7cb389 };
+    }
+
+    // =========================================================
+    // 9. MAIN GAME LOOP (Delta-Time Based)
+    // =========================================================
+    const targetFogColor = new THREE.Color();
+    let prevTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+
+      // Speed: 5 m/s walking vs 27.8 m/s (100 km/h) bike
+      const maxSpeed = player.onBike ? 27.8 : 5.5;
+      const targetSpeed = -joyInput.z * maxSpeed;
+      player.currentSpeed += (targetSpeed - player.currentSpeed) * (player.onBike ? 3.5 * dt : 12 * dt);
+
+      if (player.onBike) {
+        // Bike steering turns yaw smoothly
+        player.yaw -= joyInput.x * 1.65 * dt;
+      }
+
+      const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+      player.pos.addScaledVector(forward, player.currentSpeed * dt);
+      if (!player.onBike) {
+        player.pos.addScaledVector(right, joyInput.x * maxSpeed * dt);
+      }
+
+      // Clamp inside 2500m x 2500m bounds
+      player.pos.x = Math.max(-HALF_MAP + 15, Math.min(HALF_MAP - 15, player.pos.x));
+      player.pos.z = Math.max(-HALF_MAP + 15, Math.min(HALF_MAP - 15, player.pos.z));
+
+      // Ground snap (prevent walking underwater below -0.5m)
+      const groundY = Math.max(-0.5, getHeight(player.pos.x, player.pos.z));
+      const eyeHeight = player.onBike ? 2.1 : 1.8;
+      player.pos.y += ((groundY + eyeHeight) - player.pos.y) * 14 * dt;
+
+      camera.position.copy(player.pos);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = player.yaw;
+      camera.rotation.x = player.pitch;
+
+      // Animate Summit Blink & Beacon Pulse
+      const pulse = 0.2 + Math.sin(now * 0.004) * 0.1;
+      beacons.forEach(b => b.material.opacity = pulse);
+      summitBlink.visible = Math.floor(now / 450) % 2 === 0;
+
+      // Update Zone Atmosphere & HUD
+      const zInfo = getZoneInfo(player.pos.x, player.pos.z, groundY);
+      targetFogColor.setHex(zInfo.fog);
+      scene.fog.color.lerp(targetFogColor, 2 * dt);
+      scene.background.lerp(targetFogColor, 2 * dt);
+
+      zoneTitleEl.textContent = zInfo.name;
+      coordsEl.textContent = `X: ${Math.round(player.pos.x)}m | Z: ${Math.round(player.pos.z)}m | Alt: ${Math.round(groundY)}m`;
+      const kmh = Math.abs(Math.round(player.currentSpeed * 3.6));
+      speedEl.textContent = player.onBike ? `🏍️ Bike: ${kmh} km/h` : `🚶 On Foot: ${kmh} km/h`;
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate(performance.now());
+  </script>
+</body>
+</html>
