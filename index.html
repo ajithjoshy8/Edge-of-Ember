@@ -13,20 +13,20 @@
       pointer-events: none; z-index: 10;
     }
     .panel {
-      background: rgba(15, 23, 30, 0.76); backdrop-filter: blur(6px);
+      background: rgba(15, 23, 30, 0.78); backdrop-filter: blur(6px);
       color: #f4f7f9; padding: 9px 12px; border-radius: 12px;
       font-size: 12px; line-height: 1.45; border: 1px solid rgba(255,255,255,0.15);
       pointer-events: auto; max-width: 49vw;
     }
     #zone-title { font-weight: 700; font-size: 14px; color: #fb923c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .stat-line { white-space: nowrap; }
-    #controls-right { display: flex; flex-direction: column; gap: 7px; align-items: flex-end; }
+    #controls-right { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
     button, select {
       background: #0284c7; color: white; border: none; border-radius: 10px;
-      padding: 8px 11px; font-size: 12px; font-weight: 600; cursor: pointer; width: 100%;
+      padding: 8px 10px; font-size: 12px; font-weight: 600; cursor: pointer; width: 100%;
     }
     button.active { background: #ea580c; }
-    select { background: rgba(15, 23, 30, 0.9); border: 1px solid rgba(255,255,255,0.25); }
+    select { background: rgba(15, 23, 30, 0.92); border: 1px solid rgba(255,255,255,0.25); }
     #model-status { font-size: 10px; color: #94a3b8; text-align: right; }
     #joy-zone {
       position: fixed; bottom: 26px; left: 26px; width: 116px; height: 116px;
@@ -42,7 +42,20 @@
       background: rgba(0,0,0,0.45); padding: 6px 10px; border-radius: 8px;
       font-size: 11px; pointer-events: none;
     }
+    #err-box {
+      display: none; position: fixed; bottom: 54px; left: 12px; right: 12px;
+      background: rgba(153, 27, 27, 0.94); color: #fff; padding: 8px 12px;
+      border-radius: 10px; font-size: 11px; z-index: 30; word-break: break-word;
+    }
   </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div id="hud">
@@ -52,7 +65,8 @@
       <div id="speed-readout" class="stat-line">🚶 On Foot: 0 km/h</div>
     </div>
     <div id="controls-right" class="panel">
-      <button id="bike-btn">🏍️ Mount Bike (100 km/h)</button>
+      <button id="mode-btn">🚶 Mode: On Foot</button>
+      <button id="char-btn">🧑 Char: Kenney</button>
       <select id="tp-select">
         <option value="">📍 Teleport Landmark...</option>
         <option value="0,930">1. Beached Trawler (South)</option>
@@ -67,17 +81,19 @@
 
   <div id="joy-zone"><div id="joy-stick"></div></div>
   <div id="hint">Left Stick: Move/Steer • Right Screen: Orbit Camera</div>
+  <div id="err-box"></div>
 
   <script type="module">
-    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
-    import { GLTFLoader } from 'https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    // =========================================================
-    // 0. EXACT MODEL FILENAMES IN YOUR GITHUB REPO
-    // (Update CHAR_FILE to match the exact .glb filename in your repo)
-    // =========================================================
-    const CHAR_FILE = './kenney_animated-character.glb';
-    const BIKE_FILE = './lowpoly-bike.glb';
+    const errBox = document.getElementById('err-box');
+    function showErr(msg) {
+      errBox.style.display = 'block';
+      errBox.textContent = '⚠️ ' + msg;
+    }
+    window.addEventListener('error', (e) => showErr(e.message || 'Script error'));
+    window.addEventListener('unhandledrejection', (e) => showErr(e.reason?.message || 'Load failed'));
 
     // =========================================================
     // 1. SCENE, CAMERA & RENDERER
@@ -95,8 +111,8 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.95));
-    const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.15);
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 1.0));
+    const sunLight = new THREE.DirectionalLight(0xfff7ed, 1.2);
     sunLight.position.set(500, 900, 400);
     scene.add(sunLight);
 
@@ -191,13 +207,15 @@
         const p = sampled[i];
         const next = sampled[(i + 1) % sampled.length];
         const prev = sampled[(i - 1 + sampled.length) % sampled.length];
-        const tangent = new THREE.Vector3().subVectors(next, prev).normalize();
+        const tangent = new THREE.Vector3().subVectors(next, prev);
+        if (tangent.lengthSq() < 1e-6) tangent.set(0, 0, 1);
+        tangent.normalize();
         const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
 
         const left = p.clone().addScaledVector(normal, width * 0.5);
         const right = p.clone().addScaledVector(normal, -width * 0.5);
-        left.y = Math.max(0.45, getHeight(left.x, left.z)) + 0.55;
-        right.y = Math.max(0.45, getHeight(right.x, right.z)) + 0.55;
+        left.y = Math.max(0.45, getHeight(left.x, left.z)) + 0.6;
+        right.y = Math.max(0.45, getHeight(right.x, right.z)) + 0.6;
 
         vertices.push(left.x, left.y, left.z, right.x, right.y, right.z);
         if (i < sampled.length - 1) {
@@ -334,13 +352,13 @@
     scene.add(trunks, crowns);
 
     // =========================================================
-    // 7. PLAYER CHARACTER & BIKE (.GLB LOADERS + AUTO-NORMALIZE)
+    // 7. LOAD YOUR 4 MODELS (kenney.glb, bman.glb, bike.glb, car.glb)
     // =========================================================
     const playerRig = new THREE.Group();
     playerRig.position.set(0, getHeight(0, 930), 930);
     scene.add(playerRig);
 
-    // Fallback capsule avatar while GLB loads (or if filename differs)
+    // Fallback avatar while GLB loads
     const fallbackChar = new THREE.Group();
     const bodyMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 0.9, 4, 8), new THREE.MeshStandardMaterial({ color: 0xea580c }));
     bodyMesh.position.y = 0.9;
@@ -349,28 +367,14 @@
     fallbackChar.add(bodyMesh, headMesh);
     playerRig.add(fallbackChar);
 
-    // Fallback simple bike while lowpoly-bike.glb loads
-    const fallbackBike = new THREE.Group();
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.55, 1.9), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
-    frame.position.y = 0.65;
-    const wGeo = new THREE.CylinderGeometry(0.35, 0.35, 0.2, 12).rotateZ(Math.PI / 2);
-    const wMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
-    const fw = new THREE.Mesh(wGeo, wMat); fw.position.set(0, 0.35, -0.75);
-    const rw = new THREE.Mesh(wGeo, wMat); rw.position.set(0, 0.35, 0.75);
-    fallbackBike.add(frame, fw, rw);
-    fallbackBike.visible = false;
-    playerRig.add(fallbackBike);
-
-    // Helper: Scales any loaded GLB to targetHeight meters & grounds feet/wheels at y = 0
-    function normalizeModel(model, targetHeight, rotateY = Math.PI) {
+    function normalizeModel(model, targetSize, rotateY = Math.PI) {
       const box = new THREE.Box3().setFromObject(model);
       const size = new THREE.Vector3();
       box.getSize(size);
       const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const scale = targetHeight / maxDim;
+      const scale = targetSize / maxDim;
       model.scale.setScalar(scale);
 
-      // Recompute bounding box after scaling to rest on y = 0
       const scaledBox = new THREE.Box3().setFromObject(model);
       const center = new THREE.Vector3();
       scaledBox.getCenter(center);
@@ -380,81 +384,111 @@
 
     const loader = new GLTFLoader();
     const statusEl = document.getElementById('model-status');
+    const loadedNames = [];
+
+    const models = {
+      kenney: null,
+      bman: null,
+      bike: null,
+      car: null
+    };
+    let activeCharKey = 'kenney';
+    let travelMode = 'foot'; // 'foot' | 'bike' | 'car'
     let charMixer = null;
     let walkAction = null;
     let idleAction = null;
-    let loadedChar = null;
-    let loadedBike = null;
-    let statusNotes = [];
 
-    // Load 3D Character
-    loader.load(
-      CHAR_FILE,
-      (gltf) => {
-        loadedChar = gltf.scene;
-        normalizeModel(loadedChar, 1.85, Math.PI);
-        playerRig.remove(fallbackChar);
-        playerRig.add(loadedChar);
+    function updateStatus(label) {
+      loadedNames.push(label);
+      statusEl.textContent = loadedNames.join(' • ');
+    }
 
-        if (gltf.animations && gltf.animations.length > 0) {
-          charMixer = new THREE.AnimationMixer(loadedChar);
-          const walkClip = gltf.animations.find(c => /walk|run/i.test(c.name)) || gltf.animations[0];
-          const idleClip = gltf.animations.find(c => /idle/i.test(c.name)) || gltf.animations[0];
-          walkAction = charMixer.clipAction(walkClip);
-          idleAction = charMixer.clipAction(idleClip);
-          idleAction.play();
-        }
-        statusNotes.push('Char ✓');
-        statusEl.textContent = statusNotes.join(' • ');
-      },
-      undefined,
-      () => {
-        statusNotes.push('Char: fallback');
-        statusEl.textContent = statusNotes.join(' • ');
+    // Load Kenney Character
+    loader.load('./kenney.glb', (gltf) => {
+      models.kenney = gltf.scene;
+      normalizeModel(models.kenney, 1.85, Math.PI);
+      playerRig.remove(fallbackChar);
+      playerRig.add(models.kenney);
+
+      if (gltf.animations && gltf.animations.length > 0) {
+        charMixer = new THREE.AnimationMixer(models.kenney);
+        const walkClip = gltf.animations.find(c => /walk|run/i.test(c.name)) || gltf.animations[0];
+        const idleClip = gltf.animations.find(c => /idle/i.test(c.name)) || gltf.animations[0];
+        walkAction = charMixer.clipAction(walkClip);
+        idleAction = charMixer.clipAction(idleClip);
+        idleAction.play();
       }
-    );
+      updateStatus('Kenney ✓');
+    }, undefined, () => updateStatus('Kenney ✗'));
 
-    // Load 3D Bike (lowpoly-bike.glb)
-    loader.load(
-      BIKE_FILE,
-      (gltf) => {
-        loadedBike = gltf.scene;
-        normalizeModel(loadedBike, 1.35, Math.PI);
-        loadedBike.visible = false;
-        playerRig.remove(fallbackBike);
-        playerRig.add(loadedBike);
-        statusNotes.push('Bike ✓');
-        statusEl.textContent = statusNotes.join(' • ');
-      },
-      undefined,
-      () => {
-        statusNotes.push('Bike: fallback');
-        statusEl.textContent = statusNotes.join(' • ');
-      }
-    );
+    // Load Bearded Man Character
+    loader.load('./bman.glb', (gltf) => {
+      models.bman = gltf.scene;
+      normalizeModel(models.bman, 1.85, Math.PI);
+      models.bman.visible = false;
+      playerRig.add(models.bman);
+      updateStatus('BMan ✓');
+    }, undefined, () => updateStatus('BMan ✗'));
+
+    // Load Bike
+    loader.load('./bike.glb', (gltf) => {
+      models.bike = gltf.scene;
+      normalizeModel(models.bike, 2.1, Math.PI);
+      models.bike.visible = false;
+      playerRig.add(models.bike);
+      updateStatus('Bike ✓');
+    }, undefined, () => updateStatus('Bike ✗'));
+
+    // Load Car
+    loader.load('./car.glb', (gltf) => {
+      models.car = gltf.scene;
+      normalizeModel(models.car, 3.8, Math.PI);
+      models.car.visible = false;
+      playerRig.add(models.car);
+      updateStatus('Car ✓');
+    }, undefined, () => updateStatus('Car ✗'));
+
+    function syncVisuals() {
+      const charObj = models[activeCharKey] || fallbackChar;
+      if (models.kenney) models.kenney.visible = (activeCharKey === 'kenney' && travelMode !== 'car');
+      if (models.bman) models.bman.visible = (activeCharKey === 'bman' && travelMode !== 'car');
+      if (!models.kenney && !models.bman) fallbackChar.visible = (travelMode !== 'car');
+
+      if (models.bike) models.bike.visible = (travelMode === 'bike');
+      if (models.car) models.car.visible = (travelMode === 'car');
+
+      // Adjust character height for bike seat vs ground
+      const baseHeight = charObj.userData.groundY ?? charObj.position.y;
+      if (charObj.userData.groundY === undefined) charObj.userData.groundY = baseHeight;
+      charObj.position.y = baseHeight + (travelMode === 'bike' ? 0.35 : 0);
+    }
 
     // =========================================================
-    // 8. STATE, CONTROLS & THIRD-PERSON CAMERA
+    // 8. MODE & CHARACTER TOGGLES + TOUCH CONTROLS
     // =========================================================
-    const player = {
-      yaw: 0,
-      camYaw: 0,
-      camPitch: 0.28,
-      onBike: false,
-      currentSpeed: 0
-    };
+    const modeBtn = document.getElementById('mode-btn');
+    modeBtn.addEventListener('click', () => {
+      if (travelMode === 'foot') {
+        travelMode = 'bike';
+        modeBtn.textContent = '🏍️ Mode: Bike (100 km/h)';
+        modeBtn.classList.add('active');
+      } else if (travelMode === 'bike') {
+        travelMode = 'car';
+        modeBtn.textContent = '🚗 Mode: Car (130 km/h)';
+        modeBtn.classList.add('active');
+      } else {
+        travelMode = 'foot';
+        modeBtn.textContent = '🚶 Mode: On Foot';
+        modeBtn.classList.remove('active');
+      }
+      syncVisuals();
+    });
 
-    const bikeBtn = document.getElementById('bike-btn');
-    bikeBtn.addEventListener('click', () => {
-      player.onBike = !player.onBike;
-      bikeBtn.classList.toggle('active', player.onBike);
-      bikeBtn.textContent = player.onBike ? '🚶 Dismount Bike' : '🏍️ Mount Bike (100 km/h)';
-
-      const activeBike = loadedBike || fallbackBike;
-      const activeChar = loadedChar || fallbackChar;
-      activeBike.visible = player.onBike;
-      // Lift character slightly onto bike seat when mounted
-      activeChar.position.y += player.onBike ? 0.35 : -0.35;
+    const charBtn = document.getElementById('char-btn');
+    charBtn.addEventListener('click', () => {
+      activeCharKey = activeCharKey === 'kenney' ? 'bman' : 'kenney';
+      charBtn.textContent = activeCharKey === 'kenney' ? '🧑 Char: Kenney' : '🧔 Char: BMan';
+      syncVisuals();
     });
 
     document.getElementById('tp-select').addEventListener('change', (e) => {
@@ -501,7 +535,7 @@
     joyZone.addEventListener('touchend', resetJoy);
     joyZone.addEventListener('touchcancel', resetJoy);
 
-    // Camera Orbit Touch Drag (Right side of screen)
+    // Camera Orbit Touch Drag
     let lookTouchId = null;
     let lastLook = { x: 0, y: 0 };
     window.addEventListener('touchstart', (e) => {
@@ -530,6 +564,7 @@
     // =========================================================
     // 9. ZONE DETECTION & MAIN ANIMATION LOOP
     // =========================================================
+    const player = { yaw: 0, camYaw: 0, camPitch: 0.28, currentSpeed: 0 };
     const zoneTitleEl = document.getElementById('zone-title');
     const coordsEl = document.getElementById('coords');
     const speedEl = document.getElementById('speed-readout');
@@ -550,24 +585,23 @@
       prevTime = now;
 
       const isMoving = Math.hypot(joyInput.x, joyInput.z) > 0.08;
+      const inVehicle = travelMode === 'bike' || travelMode === 'car';
 
-      if (player.onBike) {
-        // Bike movement: throttle forward/back, steer left/right
-        const targetSpeed = -joyInput.z * 27.8; // 27.8 m/s = 100 km/h
+      if (inVehicle) {
+        const topSpeed = travelMode === 'car' ? 36.1 : 27.8; // 130 km/h car, 100 km/h bike
+        const targetSpeed = -joyInput.z * topSpeed;
         player.currentSpeed += (targetSpeed - player.currentSpeed) * 3.5 * dt;
-        player.yaw -= joyInput.x * 1.7 * dt;
-        player.camYaw += (player.yaw - player.camYaw) * 2.5 * dt; // Gently align camera behind bike
+        player.yaw -= joyInput.x * (travelMode === 'car' ? 1.4 : 1.75) * dt;
+        player.camYaw += (player.yaw - player.camYaw) * 2.5 * dt;
 
         const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
         playerRig.position.addScaledVector(forward, player.currentSpeed * dt);
       } else {
-        // Third-person character movement relative to camera angle
         const moveAngle = Math.atan2(-joyInput.x, -joyInput.z) + player.camYaw;
         const speed = isMoving ? 6.0 : 0;
         player.currentSpeed += (speed - player.currentSpeed) * 12 * dt;
 
         if (isMoving) {
-          // Smoothly rotate character to face movement direction
           let diff = moveAngle - player.yaw;
           while (diff < -Math.PI) diff += Math.PI * 2;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -578,18 +612,16 @@
         }
       }
 
-      // Clamp inside 2500m x 2500m bounds & snap to ground
       playerRig.position.x = Math.max(-HALF_MAP + 15, Math.min(HALF_MAP - 15, playerRig.position.x));
       playerRig.position.z = Math.max(-HALF_MAP + 15, Math.min(HALF_MAP - 15, playerRig.position.z));
       const groundY = Math.max(-0.4, getHeight(playerRig.position.x, playerRig.position.z));
       playerRig.position.y += (groundY - playerRig.position.y) * 16 * dt;
       playerRig.rotation.y = player.yaw;
 
-      // Update Character Animation (if GLB has animations)
       if (charMixer) {
         charMixer.update(dt);
         if (walkAction && idleAction && walkAction !== idleAction) {
-          if (isMoving && !player.onBike) {
+          if (isMoving && !inVehicle) {
             if (!walkAction.isRunning()) { idleAction.stop(); walkAction.play(); }
           } else {
             if (!idleAction.isRunning()) { walkAction.stop(); idleAction.play(); }
@@ -597,9 +629,8 @@
         }
       }
 
-      // Third-Person Orbit Camera Position
-      const camDist = player.onBike ? 6.5 : 4.8;
-      const camHeightOffset = player.onBike ? 2.0 : 1.7;
+      const camDist = travelMode === 'car' ? 8.5 : (travelMode === 'bike' ? 6.5 : 4.8);
+      const camHeightOffset = travelMode === 'car' ? 2.4 : (travelMode === 'bike' ? 2.0 : 1.7);
       const targetPos = playerRig.position.clone().add(new THREE.Vector3(0, camHeightOffset, 0));
 
       const camX = targetPos.x + Math.sin(player.camYaw) * Math.cos(player.camPitch) * camDist;
@@ -609,7 +640,6 @@
       camera.position.set(camX, camY, camZ);
       camera.lookAt(targetPos);
 
-      // Animate Landmarks & HUD
       const pulse = 0.2 + Math.sin(now * 0.004) * 0.1;
       beacons.forEach(b => b.material.opacity = pulse);
       summitBlink.visible = Math.floor(now / 450) % 2 === 0;
@@ -622,7 +652,8 @@
       zoneTitleEl.textContent = zInfo.name;
       coordsEl.textContent = `X: ${Math.round(playerRig.position.x)}m | Z: ${Math.round(playerRig.position.z)}m | Alt: ${Math.round(groundY)}m`;
       const kmh = Math.abs(Math.round(player.currentSpeed * 3.6));
-      speedEl.textContent = player.onBike ? `🏍️ Bike: ${kmh} km/h` : `🚶 On Foot: ${kmh} km/h`;
+      const icon = travelMode === 'car' ? '🚗 Car' : (travelMode === 'bike' ? '🏍️ Bike' : '🚶 On Foot');
+      speedEl.textContent = `${icon}: ${kmh} km/h`;
 
       renderer.render(scene, camera);
     }
