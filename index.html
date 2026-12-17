@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07131d">
-<title>Edge of Ember — Master Survival Edition</title>
+<title>Edge of Ember — Final Build</title>
 <style>
 :root{--glass:rgba(7,17,26,.85);--line:rgba(255,255,255,.16);--gold:#fb923c;--blue:#38bdf8;--green:#22c55e}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none}
@@ -21,16 +21,24 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #left-panel{max-width:48vw;min-width:150px;font-size:10px;line-height:1.45}
 #zone{font-size:14px;font-weight:850;color:#fdba74;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #coords,#speed{white-space:nowrap;color:#dbeafe}
-#right-panel{width:min(180px,46vw);display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#right-panel{width:min(194px,46vw);display:grid;grid-template-columns:1fr 1fr;gap:5px}
 #right-panel select,#right-panel button{min-width:0;width:100%;font-size:10px;padding:7px 5px}
 #right-panel select{grid-column:1/-1;background:#172b39;color:white;border:1px solid var(--line);border-radius:9px}
 #server-status{grid-column:1/-1;text-align:right;color:#22c55e;font-size:9px;min-height:12px;display:flex;align-items:center;justify-content:flex-end;gap:4px}
 #server-status::before{content:'';width:6px;height:6px;border-radius:50%;background:#22c55e;display:inline-block}
-#vitals{position:fixed;z-index:5;top:92px;left:10px;width:145px;padding:8px 9px;background:#07111ab9;border:1px solid #ffffff20;border-radius:11px;font-size:9px;pointer-events:none}
+#vitals{position:fixed;z-index:5;top:92px;left:10px;width:148px;padding:8px 9px;background:#07111ab9;border:1px solid #ffffff20;border-radius:11px;font-size:9px;pointer-events:none}
 .vrow{display:flex;justify-content:space-between}
-.meter{height:6px;border-radius:9px;background:#ffffff26;overflow:hidden;margin:2px 0 5px}
+.meter{height:6px;border-radius:9px;background:#ffffff26;overflow:hidden;margin:2px 0 4px}
 .meter span{display:block;height:100%;width:100%;background:var(--green);transition:width .15s}
-#weather{position:fixed;z-index:4;top:10px;left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:20px;background:#07131d99;color:white;font-size:10px;pointer-events:none;white-space:nowrap}
+#radar-panel{position:fixed;z-index:5;left:10px;bottom:146px;width:120px;padding:6px;background:#07111ac8;backdrop-filter:blur(10px);border:1px solid #ffffff22;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:auto;box-shadow:0 4px 18px #0005}
+#radar{width:88px;height:88px;border-radius:50%;display:block;cursor:crosshair}
+#radar-readout{font-size:9px;line-height:1.25;color:#e2e8f0;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#radar-actions{display:flex;gap:4px;width:100%}
+#radar-actions button{flex:1;padding:3px 4px;font-size:8px;border-radius:6px;background:#172b39}
+#radar-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:8px;color:#94a3b8}
+#radar-legend span{display:inline-flex;align-items:center;gap:3px}
+#radar-legend i{width:6px;height:6px;border-radius:50%;display:inline-block}
+#weather{position:fixed;z-index:4;top:10px;left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:20px;background:#07131d99;color:white;font-size:10px;pointer-events:auto;cursor:pointer;white-space:nowrap;border:1px solid #ffffff1c}
 #joy{position:fixed;z-index:6;left:max(18px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:118px;height:118px;border:2px solid #ffffff75;border-radius:50%;background:#ffffff1c}
 #stick{position:absolute;width:42px;height:42px;left:36px;top:36px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 12px #0005;pointer-events:none}
 #actions{position:fixed;z-index:6;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;align-items:flex-end}
@@ -39,7 +47,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #hint{position:fixed;z-index:4;right:12px;bottom:10px;color:#fff;background:#0008;padding:5px 8px;border-radius:8px;font-size:9px;pointer-events:none}
 #toast{position:fixed;z-index:20;left:50%;top:22%;transform:translate(-50%,-50%);background:#07131de8;border:1px solid #ffffff35;border-radius:12px;padding:10px 14px;font-size:12px;max-width:85vw;text-align:center;display:none;pointer-events:none}
 #panel-screen{position:fixed;z-index:15;inset:0;background:#020810b8;display:none;align-items:center;justify-content:center;padding:14px}
-#panel-card{width:min(520px,96vw);max-height:84vh;overflow:auto;background:#101f2c;border:1px solid #ffffff28;border-radius:17px;padding:15px;box-shadow:0 20px 70px #0008}
+#panel-card{width:min(540px,96vw);max-height:84vh;overflow:auto;background:#101f2c;border:1px solid #ffffff28;border-radius:17px;padding:15px;box-shadow:0 20px 70px #0008}
 #panel-card h2{margin:0 0 10px;font-size:18px;color:#fdba74;display:flex;justify-content:space-between;align-items:center}
 #panel-content{font-size:12px;line-height:1.55;color:#e2e8f0}
 .grid-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
@@ -47,19 +55,26 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .item b{display:block;font-size:12px}
 .item small{color:#aab8c5;display:block;margin-top:2px}
 .item button{margin-top:6px;width:100%}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;background:#1e2f3d}
+.tabs button.active{background:#0284c7}
 #panel-footer{display:flex;gap:8px;margin-top:12px}
 #panel-footer button{flex:1}
 #error{display:none;position:fixed;z-index:30;bottom:150px;left:10px;right:10px;padding:9px;background:#991b1b;color:#fff;border-radius:9px;font-size:10px;word-break:break-word}
 #crosshair{position:fixed;z-index:3;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#fff9;box-shadow:0 0 3px #000;pointer-events:none}
 .mission-item{background:#ffffff08;border-left:3px solid var(--gold);padding:8px;margin-bottom:6px;border-radius:0 8px 8px 0}
-.mission-item.completed{border-left-color:var(--green);opacity:.7}
+.mission-item.completed{border-left-color:var(--green);opacity:.78}
+.mission-item.clue{border-left-color:var(--blue)}
+.mission-item.locked{border-left-color:#475569;opacity:.62}
 .mission-item h4{margin:0 0 4px;font-size:12px;color:#fdba74}
+.mission-item.clue h4{color:#7dd3fc}
 .mission-item p{margin:0;font-size:11px;color:#cbd5e1}
-@media(min-width:850px){#joy{display:none}#actions{right:18px;bottom:18px}#hint{font-size:10px}}
-@media(orientation:portrait) and (max-width:700px){#weather{top:116px}#vitals{top:105px}#hint{max-width:48vw;text-align:right}#actions{bottom:15px}}
+.save-meta{font-size:10px;color:#94a3b8;margin-top:8px;padding:8px;background:#07131d80;border-radius:9px;border:1px solid #ffffff14}
+@media(min-width:850px){#joy{display:none}#radar-panel{bottom:18px;left:14px}#actions{right:18px;bottom:18px}#hint{font-size:10px}}
+@media(orientation:portrait) and (max-width:700px){#weather{top:116px}#vitals{top:105px}#radar-panel{bottom:144px;left:10px}#hint{max-width:48vw;text-align:right}#actions{bottom:15px}}
 </style>
 <script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
 </script>
 </head>
 <body>
@@ -74,7 +89,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <button id="mode">🚶 Foot</button><button id="character">🧑 Kenney</button>
   <button id="inventory">🎒 Inventory</button><button id="crafting">🛠 Craft</button>
   <button id="build">🏕 Build</button><button id="missions">📜 Journal</button>
-  <button id="save">💾 Save</button>
+  <button id="lights">💡 Auto</button><button id="zoom">🔍 Wide</button>
+  <button id="time-step">⏰ +3h</button><button id="save">💾 Save</button>
+  <button id="quality">⚙ High</button><button id="landscape">↻ Landscape</button>
   <select id="teleport">
    <option value="">📍 Landmark teleport</option>
    <option value="0,930">Beached Trawler · South</option>
@@ -83,17 +100,30 @@ button:disabled{opacity:.4;cursor:not-allowed}
    <option value="860,120">Sunken Lighthouse · East</option>
    <option value="40,-940">Summit Radio Mast · North</option>
   </select>
-  <button id="quality">⚙ High</button><button id="landscape">↻ Landscape</button>
-  <div id="server-status">Server: Local Sim</div>
+  <div id="server-status">Server: Local Sim · Procedural 3D</div>
  </div>
 </div>
-<div id="weather">☀️ Clear · Day</div>
+<button id="weather" title="Tap to toggle Clear / Rain">☀️ Clear · Day</button>
 <div id="vitals">
  <div class="vrow"><b>HEALTH</b><b id="health-v">100</b></div><div class="meter"><span id="health-bar"></span></div>
  <div class="vrow"><b>STAMINA</b><b id="stamina-v">100</b></div><div class="meter"><span id="stamina-bar" style="background:#38bdf8"></span></div>
+ <div class="vrow"><b>ENERGY</b><b id="energy-v">100</b></div><div class="meter"><span id="energy-bar" style="background:#a78bfa"></span></div>
  <div class="vrow"><b>HUNGER</b><b id="hunger-v">100</b></div><div class="meter"><span id="hunger-bar" style="background:#f59e0b"></span></div>
  <div class="vrow"><b>THIRST</b><b id="thirst-v">100</b></div><div class="meter"><span id="thirst-bar" style="background:#06b6d4"></span></div>
  <div class="vrow"><b>WARMTH</b><b id="warmth-v">100</b></div><div class="meter"><span id="warmth-bar" style="background:#fb923c"></span></div>
+</div>
+<div id="radar-panel" title="Tap radar to set waypoint">
+ <canvas id="radar" width="176" height="176"></canvas>
+ <div id="radar-readout">🧭 Scanning...</div>
+ <div id="radar-actions">
+  <button id="radar-range" type="button">450m</button>
+  <button id="radar-clear-pin" type="button">Clr Pin</button>
+ </div>
+ <div id="radar-legend">
+  <span><i style="background:#38bdf8"></i>Landmark</span>
+  <span><i style="background:#22c55e"></i>Base</span>
+  <span><i style="background:#facc15"></i>Pin</span>
+ </div>
 </div>
 <div id="joy"><div id="stick"></div></div>
 <div id="actions">
@@ -102,205 +132,54 @@ button:disabled{opacity:.4;cursor:not-allowed}
  <button id="drink" class="action-btn">💧 Drink</button>
  <button id="jump" class="action-btn">⬆ Jump</button>
 </div>
-<div id="hint">WASD / arrows · Mouse drag to look · E interact · Space jump</div>
+<div id="hint">WASD / arrows · Drag to look · E interact · V cam zoom · T +3h · Space jump</div>
 <div id="crosshair"></div><div id="toast"></div><div id="error"></div>
 <div id="panel-screen"><div id="panel-card"><h2 id="panel-title">Panel</h2><div id="panel-content"></div><div id="panel-footer"><button id="panel-close" class="secondary">Close</button></div></div></div>
 
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const $=id=>document.getElementById(id);
 const errorBox=$('error');
 function showError(e){errorBox.style.display='block';errorBox.textContent='⚠ '+(e?.message||e||'Unknown error')}
 addEventListener('error',e=>showError(e.message));
 addEventListener('unhandledrejection',e=>showError(e.reason));
-const toast=(s)=>{const el=$('toast');el.textContent=s;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2500)};
+const toast=(s)=>{const el=$('toast');el.textContent=s;el.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display='none',2700)};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const MAP_SIZE=2500,HALF=MAP_SIZE/2;
 
-// --- SERVER-AUTHORITATIVE ARCHITECTURE (Rule 9) ---
-// In a real deployment, this class moves to Node.js. The client only sends intents.
-class GameServer {
- constructor() {
-  this.players = new Map();
-  this.resources = new Map();
-  this.structures = new Map();
-  this.nextResourceId = 1;
-  this.nextStructureId = 1;
- }
- initPlayer(id, data) {
-  this.players.set(id, {
-   x: data.x||0, y: data.y||0, z: data.z||930, yaw: data.yaw||0,
-   inventory: {wood:0,stone:0,fiber:0,berry:3,water:2,rawMeat:0,meat:0},
-   needs: {health:100,stamina:100,hunger:100,thirst:100,warmth:100},
-   crafted: {campfire:0,shelter:0,axe:0,workbench:0,storage:0},
-   missions: [
-    {id:1,title:"First Steps",desc:"Gather 5 Wood",target:{wood:5},completed:false,reward:"2 Water"},
-    {id:2,title:"Shelter from the Storm",desc:"Craft and place a Campfire",target:{campfire:1},completed:false,reward:"10 Warmth"},
-    {id:3,title:"The Summit Mystery",desc:"Reach the Summit Radio Mast",target:{zone:"North Peak & Relay"},completed:false,reward:"Map Reveal"},
-    {id:4,title:"Island Hopper",desc:"Repair the Beached Trawler",target:{trawlerRepaired:true},completed:false,reward:"Access to East Marsh"}
-   ],
-   island: data.island || 'south',
-   travelMode: data.travelMode || 'foot',
-   activeCharacter: data.activeCharacter || 'kenney'
-  });
-  return this.players.get(id);
- }
- requestAction(playerId, action, payload) {
-  const p = this.players.get(playerId);
-  if (!p) return {error: "Player not found"};
-  
-  if (action === 'GATHER') {
-   const res = this.resources.get(payload.id);
-   if (!res || !res.active) return {error: "Resource depleted"};
-   const dist = Math.hypot(res.x - p.x, res.z - p.z);
-   const reach = p.crafted.axe > 0 && (res.type==='wood'||res.type==='stone') ? 11 : 8;
-   if (dist > reach) return {error: "Too far"};
-   
-   res.active = false;
-   setTimeout(() => { if(this.resources.has(payload.id)) this.resources.get(payload.id).active = true; }, 60000);
-   
-   const bonus = (p.crafted.axe > 0 && (res.type==='wood'||res.type==='stone')) ? 1 : 0;
-   const amount = (res.type==='wood' ? 2 : 1) + bonus;
-   p.inventory[res.type] = (p.inventory[res.type]||0) + amount;
-   this.checkMissions(playerId);
-   return {success: true, msg: `Collected ${amount} ${res.type}${bonus?' (Stone Axe)':''}`, inventory: p.inventory};
-  }
-  
-  if (action === 'HUNT') {
-   const animal = payload.animalData; // Simplified for mock
-   const dist = Math.hypot(animal.x - p.x, animal.z - p.z);
-   if (dist > 6.5) return {error: "Too far"};
-   const yieldMeat = p.crafted.axe > 0 ? 2 : 1;
-   p.inventory.rawMeat = (p.inventory.rawMeat||0) + yieldMeat;
-   this.checkMissions(playerId);
-   return {success: true, msg: `Hunted deer (+${yieldMeat} raw meat)`, inventory: p.inventory};
-  }
+const SAVE_VERSION=4;
+const SAVE_KEY='edgeOfEmberSaveV4';
+const BACKUP_KEY='edgeOfEmberSaveV4_backup';
+const LEGACY_V3_KEY='edgeOfEmberSaveV3';
+const LEGACY_V2_KEY='edgeOfEmberSaveV2';
 
-  if (action === 'CRAFT') {
-   const recipes = {
-    campfire: {wood:5,stone:3}, shelter: {wood:12,fiber:6}, axe: {wood:3,stone:5,fiber:2},
-    workbench: {wood:8,stone:4}, storage: {wood:10,fiber:4}
-   };
-   const cost = recipes[payload.type];
-   if (!cost) return {error: "Invalid recipe"};
-   for (const [k,v] of Object.entries(cost)) {
-    if ((p.inventory[k]||0) < v) return {error: "Not enough resources"};
-   }
-   for (const [k,v] of Object.entries(cost)) p.inventory[k] -= v;
-   p.crafted[payload.type] = (p.crafted[payload.type]||0) + 1;
-   this.checkMissions(playerId);
-   return {success: true, msg: `Crafted ${payload.type}`, inventory: p.inventory, crafted: p.crafted};
-  }
+const LANDMARK_BLIPS=[
+ {id:'trawler',short:'Trawler',name:'Beached Trawler',x:0,z:950,color:'#38bdf8'},
+ {id:'colossus',short:'Colossus',name:'Fallen Colossus',x:-150,z:50,color:'#4ade80'},
+ {id:'spire',short:'Red Spire',name:'Red Spire',x:-920,z:-180,color:'#fb923c'},
+ {id:'lighthouse',short:'Lighthouse',name:'Sunken Lighthouse',x:880,z:120,color:'#fef08a'},
+ {id:'summit',short:'Summit Mast',name:'Summit Radio Mast',x:40,z:-980,color:'#f87171'}
+];
 
-  if (action === 'PLACE') {
-   if ((p.crafted[payload.type]||0) <= 0) return {error: "Not crafted"};
-   p.crafted[payload.type]--;
-   const id = this.nextStructureId++;
-   const struct = {id, type: payload.type, x: payload.x, z: payload.z, island: p.island};
-   this.structures.set(id, struct);
-   return {success: true, msg: `Placed ${payload.type}`, crafted: p.crafted, structure: struct};
-  }
+const LORE_CLUES=[
+ {id:'trawler_log',title:'Beached Trawler Logbook',category:'Ship Manifest',x:0,z:950,radius:22,
+  text:'"Hull breached off South Cove. Cargo manifest lists four crates labeled EMBER-RELAY. We were warned not to answer the northern beacon."'},
+ {id:'colossus_core',title:'Fallen Colossus Inscription',category:'Anomaly Note',x:-150,z:50,radius:28,
+  text:'"Timberline survey halted. Deep steel bands inside the fallen trunk hum at 432 Hz whenever storms cross the ridge."'},
+ {id:'red_spire_survey',title:'Red Spire Drill Report',category:'Field Report',x:-920,z:-180,radius:28,
+  text:'"Quarry sensors spiked before evacuation. Whatever was buried beneath the west cliffs wasn\'t geological."'},
+ {id:'lighthouse_tape',title:'Sunken Lighthouse Tape',category:'Radio Log',x:880,z:120,radius:32,
+  text:'"...if anyone hears this on East Marsh frequency, do not restart the Research Zone generators without clearing the archive first."'},
+ {id:'summit_signal',title:'Summit Relay Transmission',category:'Final Signal',x:40,z:-980,radius:36,
+  text:'"PROJECT EMBER // STATUS: DORMANT. Repeating distress loop active across all five islands. Outer Reach coordinates locked."'}
+];
 
-  if (action === 'INTERACT_STRUCTURE') {
-   const dist = Math.hypot(payload.x - p.x, payload.z - p.z);
-   if (dist > 7) return {error: "Too far"};
-   if (payload.type === 'campfire') {
-    if (p.inventory.rawMeat > 0) {
-     const count = p.inventory.rawMeat;
-     p.inventory.rawMeat = 0;
-     p.inventory.meat = (p.inventory.meat||0) + count;
-     p.needs.warmth = clamp(p.needs.warmth + 25, 0, 100);
-     return {success: true, msg: `Cooked ${count} meat & warmed`, inventory: p.inventory, needs: p.needs};
-    }
-    p.needs.warmth = clamp(p.needs.warmth + 30, 0, 100);
-    return {success: true, msg: "Warmed by fire", needs: p.needs};
-   }
-   if (payload.type === 'shelter') {
-    p.needs.stamina = 100; p.needs.warmth = clamp(p.needs.warmth + 20, 0, 100); p.needs.health = clamp(p.needs.health + 15, 0, 100);
-    return {success: true, msg: "Rested in shelter", needs: p.needs};
-   }
-   if (payload.type === 'trawler') {
-    if (payload.repair) {
-     if (p.inventory.wood >= 5 && p.inventory.fiber >= 5) {
-      p.inventory.wood -= 5; p.inventory.fiber -= 5;
-      p.missions.find(m=>m.id===4).completed = true; // Mark mission done
-      return {success: true, msg: "Trawler repaired! Travel unlocked.", inventory: p.inventory, missions: p.missions};
-     }
-     return {error: "Need 5 Wood, 5 Fiber to repair"};
-    }
-    return {success: true, msg: "Beached Trawler (Repair to travel)"};
-   }
-   return {error: "Nothing to do"};
-  }
-
-  if (action === 'TRAVEL_ISLAND') {
-   if (payload.destination === 'east' && p.missions.find(m=>m.id===4)?.completed) {
-    p.island = 'east'; p.x = 860; p.z = 120; p.y = getHeight(p.x, p.z);
-    return {success: true, msg: "Sailed to East Marsh", island: p.island, x: p.x, z: p.z, y: p.y};
-   }
-   if (payload.destination === 'south') {
-    p.island = 'south'; p.x = 0; p.z = 930; p.y = getHeight(p.x, p.z);
-    return {success: true, msg: "Sailed to South Cove", island: p.island, x: p.x, z: p.z, y: p.y};
-   }
-   return {error: "Travel unavailable"};
-  }
-
-  if (action === 'UPDATE_POSITION') {
-   p.x = payload.x; p.y = payload.y; p.z = payload.z; p.yaw = payload.yaw;
-   this.checkMissions(playerId);
-   return {success: true};
-  }
-
-  if (action === 'CONSUME') {
-   if (payload.item === 'meat' && p.inventory.meat > 0) { p.inventory.meat--; p.needs.hunger = clamp(p.needs.hunger + 45, 0, 100); }
-   else if (payload.item === 'berry' && p.inventory.berry > 0) { p.inventory.berry--; p.needs.hunger = clamp(p.needs.hunger + 24, 0, 100); }
-   else if (payload.item === 'water' && p.inventory.water > 0) { p.inventory.water--; p.needs.thirst = clamp(p.needs.thirst + 35, 0, 100); }
-   else return {error: "Cannot consume"};
-   return {success: true, msg: `Consumed ${payload.item}`, inventory: p.inventory, needs: p.needs};
-  }
-
-  return {error: "Unknown action"};
- }
-
- checkMissions(playerId) {
-  const p = this.players.get(playerId);
-  p.missions.forEach(m => {
-   if (m.completed) return;
-   let done = true;
-   if (m.target.wood && (p.inventory.wood||0) < m.target.wood) done = false;
-   if (m.target.campfire && (p.crafted.campfire||0) < m.target.campfire) done = false;
-   if (done) {
-    m.completed = true;
-    toast(`🏆 Mission Complete: ${m.title}`);
-    if (m.title === "First Steps") { p.inventory.water = (p.inventory.water||0) + 2; }
-    if (m.title === "Shelter from the Storm") { p.needs.warmth = clamp(p.needs.warmth + 10, 0, 100); }
-   }
-  });
- }
-
- getState(playerId) {
-  return this.players.get(playerId);
- }
-}
-
-const server = new GameServer();
-const CLIENT_ID = 'player_1';
-server.initPlayer(CLIENT_ID, {});
-
-// --- THREE.JS SETUP ---
-const scene=new THREE.Scene(),skyDay=new THREE.Color(0x8bc9e7),skyNight=new THREE.Color(0x071426);
-scene.background=skyDay.clone();scene.fog=new THREE.FogExp2(0x8bc9e7,.00072);
-const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.25,2200);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdbeafe,0x405b37,1.12));
-const sun=new THREE.DirectionalLight(0xfff1d8,2.1);sun.position.set(-350,850,420);sun.castShadow=true;
-sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-850;sun.shadow.camera.right=850;sun.shadow.camera.top=850;sun.shadow.camera.bottom=-850;sun.shadow.bias=-.00018;scene.add(sun);
-const fill=new THREE.DirectionalLight(0x9fc8ff,.25);fill.position.set(500,250,-600);scene.add(fill);
+const FISHING_SPOTS=[
+ {id:'south_cove_pier',name:'South Cove Fishing Spot',x:-45,z:970,cooldownUntil:0},
+ {id:'east_marsh_bank',name:'East Marsh Fishing Spot',x:845,z:155,cooldownUntil:0},
+ {id:'west_cove_rocks',name:'West Quarry Cove Spot',x:-860,z:420,cooldownUntil:0}
+];
 
 function getHeight(x,z){
  const nx=x/HALF,nz=z/HALF,edge=Math.max(Math.abs(nx),Math.abs(nz)),rad=Math.hypot(nx,nz);
@@ -312,6 +191,246 @@ function getHeight(x,z){
  const p=Math.hypot((x-40)/560,(z+960)/480);if(p<1.25)h+=Math.pow(Math.max(0,1-p/1.25),1.65)*158;
  return (h+6)*mask-6;
 }
+const getGroundY=(x,z)=>Math.max(-.4,getHeight(x,z));
+
+function getZoneByCoords(x,z,y,island){
+ if(island==='east')return'East Marsh & Ruins';
+ if(z<-500&&y>35)return'North Peak & Relay';
+ if(x<-600)return'West Quarry & Cliffs';
+ if(x>500)return'East Marsh & Ruins';
+ if(z>500)return'South Cove — Spawn';
+ return'Central Timberland';
+}
+
+class GameServer {
+ constructor(){
+  this.players=new Map();
+  this.resources=new Map();
+  this.structures=new Map();
+  this.nextResourceId=1;
+  this.nextStructureId=1;
+ }
+ initPlayer(id,data){
+  this.players.set(id,{
+   x:data.x??0,y:data.y??getGroundY(data.x??0,data.z??930),z:data.z??930,yaw:data.yaw??0,
+   inventory:{wood:0,stone:0,fiber:0,berry:3,water:2,rawMeat:0,meat:0,rawFish:0,fish:0},
+   needs:{health:100,stamina:100,energy:100,hunger:100,thirst:100,warmth:100},
+   crafted:{campfire:0,shelter:0,axe:0,workbench:0,storage:0},
+   missions:[
+    {id:1,title:"First Steps",desc:"Gather 5 Wood",target:{wood:5},completed:false,reward:"2 Water"},
+    {id:2,title:"Shelter from the Storm",desc:"Craft and place a Campfire",target:{campfire:1},completed:false,reward:"10 Warmth"},
+    {id:3,title:"The Summit Mystery",desc:"Reach the Summit Radio Mast",target:{zone:"North Peak & Relay"},completed:false,reward:"Map Reveal"},
+    {id:4,title:"Island Hopper",desc:"Repair the Beached Trawler",target:{trawlerRepaired:true},completed:false,reward:"Access to East Marsh"}
+   ],
+   discoveries:Array.isArray(data.discoveries)?[...new Set(data.discoveries)]:[],
+   island:data.island||'south',
+   travelMode:data.travelMode||'foot',
+   activeCharacter:data.activeCharacter||'kenney'
+  });
+  return this.players.get(id);
+ }
+ requestAction(playerId,action,payload={}){
+  const p=this.players.get(playerId);
+  if(!p)return{error:"Player not found"};
+
+  if(action==='GATHER'){
+   const res=this.resources.get(payload.id);
+   if(!res||!res.active)return{error:"Resource depleted"};
+   const dist=Math.hypot(res.x-p.x,res.z-p.z);
+   const reach=p.crafted.axe>0&&(res.type==='wood'||res.type==='stone')?11:8;
+   if(dist>reach)return{error:"Too far"};
+   res.active=false;
+   setTimeout(()=>{if(this.resources.has(payload.id))this.resources.get(payload.id).active=true},60000);
+   const bonus=(p.crafted.axe>0&&(res.type==='wood'||res.type==='stone'))?1:0;
+   const amount=(res.type==='wood'?2:1)+bonus;
+   p.inventory[res.type]=(p.inventory[res.type]||0)+amount;
+   p.needs.energy=clamp(p.needs.energy-1.5,0,100);
+   this.checkMissions(playerId);
+   return{success:true,msg:`Collected ${amount} ${res.type}${bonus?' (Stone Axe)':''}`,inventory:p.inventory};
+  }
+
+  if(action==='FISH'){
+   const spot=FISHING_SPOTS.find(s=>s.id===payload.spotId);
+   if(!spot)return{error:"No fishing spot"};
+   if(Math.hypot(spot.x-p.x,spot.z-p.z)>14)return{error:"Move closer to the water"};
+   if(Date.now()<spot.cooldownUntil)return{error:"Fish are spooked — wait a moment"};
+   if(p.needs.energy<5)return{error:"Too fatigued to fish — rest at a shelter"};
+   spot.cooldownUntil=Date.now()+9000;
+   p.needs.energy=clamp(p.needs.energy-5,0,100);
+   const caught=Math.random()<.82?1:2;
+   p.inventory.rawFish=(p.inventory.rawFish||0)+caught;
+   return{success:true,msg:`🎣 Caught ${caught} raw fish! Cook at a campfire.`,inventory:p.inventory};
+  }
+
+  if(action==='COLLECT_WATER'){
+   const distToShore=p.z>780?0:Math.hypot(p.x-880,p.z-120);
+   if(distToShore>80)return{error:"Not near fresh water"};
+   p.inventory.water=(p.inventory.water||0)+1;
+   return{success:true,msg:"Collected 1 clean water",inventory:p.inventory};
+  }
+
+  if(action==='HUNT'){
+   const animal=payload.animalData;
+   const dist=Math.hypot(animal.x-p.x,animal.z-p.z);
+   if(dist>7.5)return{error:"Too far — deer fled!"};
+   const yieldMeat=p.crafted.axe>0?2:1;
+   p.inventory.rawMeat=(p.inventory.rawMeat||0)+yieldMeat;
+   p.needs.energy=clamp(p.needs.energy-4,0,100);
+   this.checkMissions(playerId);
+   return{success:true,msg:`Hunted deer (+${yieldMeat} raw meat)`,inventory:p.inventory};
+  }
+
+  if(action==='CRAFT'){
+   const recipes={
+    campfire:{wood:5,stone:3},shelter:{wood:12,fiber:6},axe:{wood:3,stone:5,fiber:2},
+    workbench:{wood:8,stone:4},storage:{wood:10,fiber:4}
+   };
+   const cost=recipes[payload.type];
+   if(!cost)return{error:"Invalid recipe"};
+   for(const[k,v]of Object.entries(cost)){
+    if((p.inventory[k]||0)<v)return{error:"Not enough resources"};
+   }
+   for(const[k,v]of Object.entries(cost))p.inventory[k]-=v;
+   p.crafted[payload.type]=(p.crafted[payload.type]||0)+1;
+   this.checkMissions(playerId);
+   return{success:true,msg:`Crafted ${payload.type}`,inventory:p.inventory,crafted:p.crafted};
+  }
+
+  if(action==='PLACE'){
+   if((p.crafted[payload.type]||0)<=0)return{error:"Not crafted"};
+   p.crafted[payload.type]--;
+   const id=this.nextStructureId++;
+   const struct={id,type:payload.type,x:payload.x,z:payload.z,island:p.island};
+   this.structures.set(id,struct);
+   return{success:true,msg:`Placed ${payload.type}`,crafted:p.crafted,structure:struct};
+  }
+
+  if(action==='INTERACT_STRUCTURE'){
+   const dist=Math.hypot(payload.x-p.x,payload.z-p.z);
+   if(dist>8.5)return{error:"Too far"};
+   if(payload.type==='campfire'){
+    const cooked=[];
+    if(p.inventory.rawMeat>0){
+     const count=p.inventory.rawMeat;
+     p.inventory.rawMeat=0;
+     p.inventory.meat=(p.inventory.meat||0)+count;
+     cooked.push(`${count} meat`);
+    }
+    if(p.inventory.rawFish>0){
+     const count=p.inventory.rawFish;
+     p.inventory.rawFish=0;
+     p.inventory.fish=(p.inventory.fish||0)+count;
+     cooked.push(`${count} fish`);
+    }
+    p.needs.warmth=clamp(p.needs.warmth+30,0,100);
+    return{success:true,msg:cooked.length?`Cooked ${cooked.join(' & ')} and warmed up`:'Warmed by fire',inventory:p.inventory,needs:p.needs};
+   }
+   if(payload.type==='shelter'){
+    p.needs.stamina=100;
+    p.needs.energy=100;
+    p.needs.warmth=clamp(p.needs.warmth+25,0,100);
+    p.needs.health=clamp(p.needs.health+20,0,100);
+    p.needs.hunger=clamp(p.needs.hunger-8,0,100);
+    p.needs.thirst=clamp(p.needs.thirst-10,0,100);
+    return{success:true,msg:"😴 Slept in shelter — energy & health restored",needs:p.needs,slept:true};
+   }
+   if(payload.type==='storage'||payload.type==='workbench'){
+    return{success:true,msg:`Checked ${payload.type}`};
+   }
+   if(payload.type==='trawler'){
+    if(payload.repair){
+     if((p.inventory.wood||0)>=5&&(p.inventory.fiber||0)>=5){
+      p.inventory.wood-=5;p.inventory.fiber-=5;
+      const m4=p.missions.find(m=>m.id===4);
+      if(m4&&!m4.completed){m4.completed=true;toast(`🏆 Mission Complete: ${m4.title}`)}
+      return{success:true,msg:"Trawler repaired! Travel unlocked.",inventory:p.inventory,missions:p.missions};
+     }
+     return{error:"Need 5 Wood, 5 Fiber to repair"};
+    }
+    return{success:true,msg:"Beached Trawler"};
+   }
+   return{error:"Nothing to do"};
+  }
+
+  if(action==='TRAVEL_ISLAND'){
+   if(payload.destination==='east'&&p.missions.find(m=>m.id===4)?.completed){
+    p.island='east';p.x=860;p.z=120;p.y=getGroundY(p.x,p.z);p.yaw=0;
+    this.checkDiscoveries(playerId);
+    return{success:true,msg:"Sailed to East Marsh",island:p.island,x:p.x,z:p.z,y:p.y,yaw:p.yaw};
+   }
+   if(payload.destination==='south'){
+    p.island='south';p.x=0;p.z=930;p.y=getGroundY(p.x,p.z);p.yaw=0;
+    return{success:true,msg:"Sailed to South Cove",island:p.island,x:p.x,z:p.z,y:p.y,yaw:p.yaw};
+   }
+   return{error:"Repair the trawler first"};
+  }
+
+  if(action==='UPDATE_POSITION'){
+   p.x=payload.x;p.y=payload.y;p.z=payload.z;p.yaw=payload.yaw;
+   this.checkMissions(playerId);
+   this.checkDiscoveries(playerId);
+   return{success:true};
+  }
+
+  if(action==='CONSUME'){
+   if(payload.item==='meat'&&(p.inventory.meat||0)>0){p.inventory.meat--;p.needs.hunger=clamp(p.needs.hunger+45,0,100)}
+   else if(payload.item==='fish'&&(p.inventory.fish||0)>0){p.inventory.fish--;p.needs.hunger=clamp(p.needs.hunger+38,0,100);p.needs.energy=clamp(p.needs.energy+10,0,100)}
+   else if(payload.item==='berry'&&(p.inventory.berry||0)>0){p.inventory.berry--;p.needs.hunger=clamp(p.needs.hunger+24,0,100)}
+   else if(payload.item==='water'&&(p.inventory.water||0)>0){p.inventory.water--;p.needs.thirst=clamp(p.needs.thirst+35,0,100)}
+   else return{error:"Cannot consume"};
+   return{success:true,msg:`Consumed ${payload.item}`,inventory:p.inventory,needs:p.needs};
+  }
+
+  return{error:"Unknown action"};
+ }
+
+ checkDiscoveries(playerId){
+  const p=this.players.get(playerId);
+  for(const clue of LORE_CLUES){
+   if(p.discoveries.includes(clue.id))continue;
+   if(Math.hypot(p.x-clue.x,p.z-clue.z)<=clue.radius){
+    p.discoveries.push(clue.id);
+    toast(`📘 Clue Logged: ${clue.title}`);
+   }
+  }
+ }
+
+ checkMissions(playerId){
+  const p=this.players.get(playerId);
+  const currentZone=getZoneByCoords(p.x,p.z,p.y,p.island);
+  p.missions.forEach(m=>{
+   if(m.completed)return;
+   let done=false;
+   if(m.target.wood)done=(p.inventory.wood||0)>=m.target.wood;
+   else if(m.target.campfire)done=(p.crafted.campfire||0)>=m.target.campfire;
+   else if(m.target.zone)done=currentZone===m.target.zone;
+   if(done){
+    m.completed=true;
+    toast(`🏆 Mission Complete: ${m.title}`);
+    if(m.id===1)p.inventory.water=(p.inventory.water||0)+2;
+    if(m.id===2)p.needs.warmth=clamp(p.needs.warmth+10,0,100);
+   }
+  });
+ }
+
+ getState(playerId){return this.players.get(playerId)}
+}
+
+const server=new GameServer();
+const CLIENT_ID='player_1';
+server.initPlayer(CLIENT_ID,{});
+
+const scene=new THREE.Scene(),skyDay=new THREE.Color(0x8bc9e7),skyNight=new THREE.Color(0x071426);
+scene.background=skyDay.clone();scene.fog=new THREE.FogExp2(0x8bc9e7,.00072);
+const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.25,2200);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdbeafe,0x405b37,1.12));
+const sun=new THREE.DirectionalLight(0xfff1d8,2.1);sun.position.set(-350,850,420);sun.castShadow=true;
+sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-850;sun.shadow.camera.right=850;sun.shadow.camera.top=850;sun.shadow.camera.bottom=-850;sun.shadow.bias=-.00018;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9fc8ff,.25);fill.position.set(500,250,-600);scene.add(fill);
 
 const terrainGeo=new THREE.PlaneGeometry(MAP_SIZE,MAP_SIZE,260,260);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position,colors=new Float32Array(pos.count*3),c=new THREE.Color();
@@ -325,6 +444,44 @@ const waterGeo=new THREE.PlaneGeometry(4600,4600,80,80);waterGeo.rotateX(-Math.P
 const waterBase=waterGeo.attributes.position.array.slice();
 const ocean=new THREE.Mesh(waterGeo,new THREE.MeshStandardMaterial({color:0x168db5,roughness:.2,metalness:.08,transparent:true,opacity:.92}));ocean.position.y=-5.8;scene.add(ocean);
 function animateWater(t){const a=waterGeo.attributes.position;for(let i=0;i<a.count;i++){const x=waterBase[i*3],z=waterBase[i*3+2];a.setY(i,Math.sin(x*.012+t*.7)*.13+Math.cos(z*.014+t*.52)*.1)}a.needsUpdate=true;waterGeo.computeVertexNormals()}
+
+const fishingMeshes=[];
+for(const spot of FISHING_SPOTS){
+ const ring=new THREE.Mesh(new THREE.RingGeometry(1.4,2.1,24),new THREE.MeshBasicMaterial({color:0x7dd3fc,transparent:true,opacity:.7,side:THREE.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;
+ ring.position.set(spot.x,Math.max(-5.5,getGroundY(spot.x,spot.z)+.15),spot.z);
+ scene.add(ring);
+ const bobber=new THREE.Mesh(new THREE.SphereGeometry(.32,10,10),new THREE.MeshBasicMaterial({color:0xef4444}));
+ bobber.position.set(spot.x,ring.position.y+.3,spot.z);
+ scene.add(bobber);
+ fishingMeshes.push({spot,ring,bobber});
+}
+
+const RAIN_COUNT=1200,RAIN_SPREAD=90,RAIN_HEIGHT=48;
+const rainGeo=new THREE.BufferGeometry();
+const rainPos=new Float32Array(RAIN_COUNT*3);
+for(let i=0;i<RAIN_COUNT;i++){
+ rainPos[i*3]=(Math.random()-.5)*RAIN_SPREAD;
+ rainPos[i*3+1]=Math.random()*RAIN_HEIGHT;
+ rainPos[i*3+2]=(Math.random()-.5)*RAIN_SPREAD;
+}
+rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+const rainMat=new THREE.PointsMaterial({color:0xcce8ff,size:.34,transparent:true,opacity:.72,depthWrite:false});
+const rainSystem=new THREE.Points(rainGeo,rainMat);
+rainSystem.visible=false;rainSystem.frustumCulled=false;scene.add(rainSystem);
+
+function updateRain(dt,px,py,pz,active){
+ rainSystem.visible=active;
+ if(!active)return;
+ rainSystem.position.set(px,py,pz);
+ const arr=rainGeo.attributes.position.array;
+ for(let i=0;i<RAIN_COUNT;i++){
+  const idx=i*3;
+  arr[idx]-=dt*3.2;arr[idx+1]-=dt*42;
+  if(arr[idx+1]<-4){arr[idx]=(Math.random()-.5)*RAIN_SPREAD;arr[idx+1]=RAIN_HEIGHT*(.7+Math.random()*.3);arr[idx+2]=(Math.random()-.5)*RAIN_SPREAD}
+ }
+ rainGeo.attributes.position.needsUpdate=true;
+}
 
 function road(points,width=10,color=0x75634c,closed=false){
  const curve=new THREE.CatmullRomCurve3(points.map(([x,z])=>new THREE.Vector3(x,0,z)),closed),pts=curve.getSpacedPoints(closed?220:130),v=[],idx=[];
@@ -363,93 +520,464 @@ function makeDeer(x,z){const group=new THREE.Group(),brown=new THREE.MeshStandar
  const neck=new THREE.Mesh(new THREE.BoxGeometry(.25,.65,.28),brown);neck.position.set(0,1.45,-.42);neck.rotation.x=-.3;group.add(neck);
  const head=new THREE.Mesh(new THREE.BoxGeometry(.35,.3,.35),brown);head.position.set(0,1.75,-.62);group.add(head);
  for(const sx of [-.4,.4])for(const sz of [-.15,.15]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.65,5),dark);leg.position.set(sx,.55,sz);group.add(leg)}
- group.position.set(x,getHeight(x,z),z);group.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(group);animals.push({id: Math.random().toString(36).substr(2,9), group,x,z,phase:Math.random()*6.28,hunted:false})}
-for(const p of [[-320,-180],[240,-80],[300,360],[-400,450],[120,-360],[470,-180]])makeDeer(...p);
+ group.position.set(x,getGroundY(x,z),z);group.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(group);
+ animals.push({id:Math.random().toString(36).slice(2,11),group,homeX:x,homeZ:z,x,z,vx:0,vz:0,phase:Math.random()*6.28,fleeing:false,hunted:false});
+}
+for(const p of [[-320,-180],[240,-80],[300,360],[-400,450],[120,-360],[470,-180],[-25,840]])makeDeer(...p);
 
 const resources=[];
 function makeResource(type,x,z){
- const y=getHeight(x,z),g=new THREE.Group();let mesh;
+ const y=getGroundY(x,z),g=new THREE.Group();let mesh;
  if(type==='wood'){mesh=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,2.4,7),new THREE.MeshStandardMaterial({color:0x754522}));mesh.rotation.z=Math.PI/2;mesh.position.y=.2}
  else if(type==='stone'){mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),new THREE.MeshStandardMaterial({color:0x858b8d,roughness:1}));mesh.position.y=.35;mesh.scale.set(1,.7,1.2)}
  else if(type==='berry'){mesh=new THREE.Mesh(new THREE.SphereGeometry(.55,8,7),new THREE.MeshStandardMaterial({color:0x3d7d39}));mesh.position.y=.45;for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),new THREE.MeshStandardMaterial({color:0xb91c1c}));b.position.set((Math.random()-.5)*.55,.5+Math.random()*.35,(Math.random()-.5)*.55);g.add(b)}}
  else {mesh=new THREE.Mesh(new THREE.ConeGeometry(.7,1.3,6),new THREE.MeshStandardMaterial({color:0x466c38}));mesh.position.y=.6}
  g.add(mesh);g.position.set(x,y,z);g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
- const id = server.nextResourceId++;
- server.resources.set(id, {id, type, x, z, active: true});
- resources.push({id, type, x, z, group:g, active:true});
+ const id=server.nextResourceId++;
+ server.resources.set(id,{id,type,x,z,active:true});
+ resources.push({id,type,x,z,group:g,active:true});
 }
 for(let i=0;i<95;i++){const x=(Math.random()-.5)*1800,z=(Math.random()-.5)*1800,y=getHeight(x,z);if(y>2&&y<70){const r=Math.random();makeResource(r<.42?'wood':r<.72?'stone':r<.9?'berry':'fiber',x,z)}}
 
-const playerRig=new THREE.Group();scene.add(playerRig);
-const fallback=new THREE.Group();
-const body=new THREE.Mesh(new THREE.CapsuleGeometry(.35,.9,4,8),new THREE.MeshStandardMaterial({color:0xea580c}));body.position.y=.9;
-const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,12),new THREE.MeshStandardMaterial({color:0xfde68a}));head.position.y=1.65;fallback.add(body,head);playerRig.add(fallback);
+function buildCharacterRig(variant='kenney'){
+ const rig=new THREE.Group();
+ const isKenney=variant==='kenney';
+ const jacketMat=new THREE.MeshStandardMaterial({color:isKenney?0xea580c:0x1e293b,roughness:.72});
+ const pantsMat=new THREE.MeshStandardMaterial({color:isKenney?0x1d4ed8:0x0f172a,roughness:.85});
+ const skinMat=new THREE.MeshStandardMaterial({color:isKenney?0xfde68a:0xf3d5b5,roughness:.65});
+ const packMat=new THREE.MeshStandardMaterial({color:isKenney?0x78350f:0xdc2626,roughness:.8});
+ const visorMat=new THREE.MeshStandardMaterial({color:isKenney?0x1e293b:0xef4444,roughness:.35,metalness:.25});
 
-function normalize(model,size,rot=Math.PI){const box=new THREE.Box3().setFromObject(model),dim=new THREE.Vector3();box.getSize(dim);model.scale.setScalar(size/(Math.max(dim.x,dim.y,dim.z)||1));const b=new THREE.Box3().setFromObject(model),center=new THREE.Vector3();b.getCenter(center);model.position.set(-center.x,-b.min.y,-center.z);model.rotation.y=rot;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})}
-const loader=new GLTFLoader(),models={kenney:null,bman:null,bike:null,car:null};let activeCharacter='kenney',travelMode='foot',mixer=null,walkAction=null,idleAction=null;
-const modelStatus=[];
-function loadModel(key,file,size){loader.load('./'+file,gltf=>{models[key]=gltf.scene;normalize(models[key],size);models[key].visible=false;playerRig.add(models[key]);
- if(key==='kenney'){fallback.visible=false;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(models.kenney);const w=gltf.animations.find(a=>/walk|run/i.test(a.name))||gltf.animations[0],i=gltf.animations.find(a=>/idle/i.test(a.name))||gltf.animations[0];walkAction=mixer.clipAction(w);idleAction=mixer.clipAction(i);idleAction.play()}}
- modelStatus.push(key+' ✓');$('model-status') ? ($('model-status').textContent=modelStatus.join(' · ')) : null; syncModels()},undefined,()=>{modelStatus.push(key+' unavailable'); $('model-status') ? ($('model-status').textContent=modelStatus.join(' · ')) : null;})}
-loadModel('kenney','kenney.glb',1.85);loadModel('bman','bman.glb',1.85);loadModel('bike','bike.glb',2.1);loadModel('car','car.glb',3.8);
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.64,.76,.36),jacketMat);torso.position.y=1.12;rig.add(torso);
+ const pack=new THREE.Mesh(new THREE.BoxGeometry(.44,.52,.2),packMat);pack.position.set(0,1.15,.26);rig.add(pack);
+
+ const headPivot=new THREE.Group();headPivot.position.set(0,1.54,0);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.44,.44,.44),skinMat);head.position.y=.22;
+ const hair=new THREE.Mesh(new THREE.BoxGeometry(.47,.18,.47),visorMat);hair.position.y=.42;
+ const eyeL=new THREE.Mesh(new THREE.BoxGeometry(.07,.06,.05),new THREE.MeshBasicMaterial({color:0x111827}));eyeL.position.set(-.11,.22,-.22);
+ const eyeR=eyeL.clone();eyeR.position.x=.11;
+ headPivot.add(head,hair,eyeL,eyeR);rig.add(headPivot);
+
+ const leftArm=new THREE.Group();leftArm.position.set(-.43,1.42,0);
+ const laMesh=new THREE.Mesh(new THREE.BoxGeometry(.2,.64,.2),jacketMat);laMesh.position.y=-.28;leftArm.add(laMesh);rig.add(leftArm);
+
+ const rightArm=new THREE.Group();rightArm.position.set(.43,1.42,0);
+ const raMesh=new THREE.Mesh(new THREE.BoxGeometry(.2,.64,.2),jacketMat);raMesh.position.y=-.28;rightArm.add(raMesh);rig.add(rightArm);
+
+ const leftLeg=new THREE.Group();leftLeg.position.set(-.17,.74,0);
+ const llMesh=new THREE.Mesh(new THREE.BoxGeometry(.22,.72,.24),pantsMat);llMesh.position.y=-.36;leftLeg.add(llMesh);rig.add(leftLeg);
+
+ const rightLeg=new THREE.Group();rightLeg.position.set(.17,.74,0);
+ const rlMesh=new THREE.Mesh(new THREE.BoxGeometry(.22,.72,.24),pantsMat);rlMesh.position.y=-.36;rightLeg.add(rlMesh);rig.add(rightLeg);
+
+ rig.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ rig.userData={leftArm,rightArm,leftLeg,rightLeg,headPivot,stride:0};
+ return rig;
+}
+
+function createHeadlampBeam(length=14,radius=2.8){
+ const coneGeo=new THREE.ConeGeometry(radius,length,16,1,true);
+ coneGeo.rotateX(Math.PI/2);
+ coneGeo.translate(0,0,-length/2);
+ const coneMat=new THREE.MeshBasicMaterial({
+  color:0xfef08a,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false
+ });
+ return new THREE.Mesh(coneGeo,coneMat);
+}
+
+function buildBikeRig(){
+ const rig=new THREE.Group();
+ const frameMat=new THREE.MeshStandardMaterial({color:0xf97316,roughness:.35,metalness:.45});
+ const tireMat=new THREE.MeshStandardMaterial({color:0x1e293b,roughness:.9});
+ const metalMat=new THREE.MeshStandardMaterial({color:0xcbd5e1,roughness:.25,metalness:.8});
+ const bulbMat=new THREE.MeshBasicMaterial({color:0x64748b});
+
+ const wheelGeo=new THREE.CylinderGeometry(.38,.38,.18,16);wheelGeo.rotateZ(Math.PI/2);
+ const frontWheel=new THREE.Mesh(wheelGeo,tireMat);frontWheel.position.set(0,.38,-.75);
+ const rearWheel=new THREE.Mesh(wheelGeo,tireMat);rearWheel.position.set(0,.38,.72);
+
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.28,.35,1.15),frameMat);body.position.set(0,.78,0);body.rotation.x=.12;
+ const seat=new THREE.Mesh(new THREE.BoxGeometry(.32,.14,.45),tireMat);seat.position.set(0,.98,.25);
+ const fork=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.72,8),metalMat);fork.position.set(0,.72,-.58);fork.rotation.x=.32;
+ const bar=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.76,8),metalMat);bar.rotation.z=Math.PI/2;bar.position.set(0,1.06,-.52);
+
+ const lampMesh=new THREE.Mesh(new THREE.SphereGeometry(.13,10,10),bulbMat);
+ lampMesh.position.set(0,1.08,-.74);
+ const beam=createHeadlampBeam(13,2.5);
+ beam.position.set(0,1.04,-.78);
+ beam.rotation.x=-.08;
+ beam.visible=false;
+
+ const spot=new THREE.SpotLight(0xfff3b0,0,42,Math.PI/4.5,.45,1.2);
+ spot.position.set(0,1.08,-.75);
+ const spotTarget=new THREE.Object3D();
+ spotTarget.position.set(0,-.4,-14);
+ rig.add(spotTarget);
+ spot.target=spotTarget;
+
+ const riderTorso=new THREE.Mesh(new THREE.BoxGeometry(.44,.55,.26),new THREE.MeshStandardMaterial({color:0x0284c7}));
+ riderTorso.position.set(0,1.28,.12);riderTorso.rotation.x=.35;
+ const riderHead=new THREE.Mesh(new THREE.SphereGeometry(.22,12,12),new THREE.MeshStandardMaterial({color:0xfde68a}));
+ riderHead.position.set(0,1.64,-.02);
+
+ rig.add(frontWheel,rearWheel,body,seat,fork,bar,lampMesh,beam,spot,riderTorso,riderHead);
+ rig.traverse(o=>{if(o.isMesh&&o!==beam){o.castShadow=true;o.receiveShadow=true}});
+ rig.userData={wheels:[frontWheel,rearWheel],spin:0,lampMesh,bulbMat,beam,spot};
+ return rig;
+}
+
+function buildCarRig(){
+ const rig=new THREE.Group();
+ const bodyMat=new THREE.MeshStandardMaterial({color:0x0ea5e9,roughness:.32,metalness:.4});
+ const trimMat=new THREE.MeshStandardMaterial({color:0x0f172a,roughness:.7});
+ const glassMat=new THREE.MeshStandardMaterial({color:0x93c5fd,roughness:.15,metalness:.2,transparent:true,opacity:.78});
+ const tireMat=new THREE.MeshStandardMaterial({color:0x111827,roughness:.9});
+ const bulbMat=new THREE.MeshBasicMaterial({color:0x64748b});
+
+ const chassis=new THREE.Mesh(new THREE.BoxGeometry(1.95,.68,4.1),bodyMat);chassis.position.y=.72;
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.68,.58,2.05),bodyMat);cabin.position.set(0,1.28,.15);
+ const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.62,.48,.12),glassMat);windshield.position.set(0,1.26,-.86);windshield.rotation.x=-.22;
+ const rack=new THREE.Mesh(new THREE.BoxGeometry(1.4,.1,1.3),trimMat);rack.position.set(0,1.62,.2);
+
+ const lampL=new THREE.Mesh(new THREE.BoxGeometry(.36,.2,.08),bulbMat);lampL.position.set(-.64,.74,-2.06);
+ const lampR=lampL.clone();lampR.position.x=.64;
+
+ const beamL=createHeadlampBeam(18,3.2);beamL.position.set(-.64,.72,-2.1);beamL.rotation.x=-.06;beamL.visible=false;
+ const beamR=createHeadlampBeam(18,3.2);beamR.position.set(.64,.72,-2.1);beamR.rotation.x=-.06;beamR.visible=false;
+
+ const spot=new THREE.SpotLight(0xfff4be,0,58,Math.PI/4,.42,1.15);
+ spot.position.set(0,.85,-2.05);
+ const spotTarget=new THREE.Object3D();
+ spotTarget.position.set(0,-.5,-18);
+ rig.add(spotTarget);
+ spot.target=spotTarget;
+
+ const wheels=[];
+ const wheelGeo=new THREE.CylinderGeometry(.44,.44,.34,16);wheelGeo.rotateZ(Math.PI/2);
+ for(const wx of [-1.04,1.04])for(const wz of [-1.25,1.25]){
+  const w=new THREE.Mesh(wheelGeo,tireMat);w.position.set(wx,.44,wz);
+  rig.add(w);wheels.push(w);
+ }
+
+ rig.add(chassis,cabin,windshield,rack,lampL,lampR,beamL,beamR,spot);
+ rig.traverse(o=>{if(o.isMesh&&o!==beamL&&o!==beamR){o.castShadow=true;o.receiveShadow=true}});
+ rig.userData={wheels,spin:0,bulbMat,beams:[beamL,beamR],spot};
+ return rig;
+}
+
+const playerRig=new THREE.Group();scene.add(playerRig);
+const models={
+ kenney:buildCharacterRig('kenney'),
+ bman:buildCharacterRig('bman'),
+ bike:buildBikeRig(),
+ car:buildCarRig()
+};
+for(const m of Object.values(models)){m.visible=false;playerRig.add(m)}
 
 function syncModels(){
- const state = server.getState(CLIENT_ID);
- fallback.visible=!models.kenney&&!models.bman&&state.travelMode==='foot';
- if(models.kenney)models.kenney.visible=state.activeCharacter==='kenney'&&state.travelMode!=='car';
- if(models.bman)models.bman.visible=state.activeCharacter==='bman'&&state.travelMode!=='car';
- if(models.bike)models.bike.visible=state.travelMode==='bike';
- if(models.car)models.car.visible=state.travelMode==='car';
+ const state=server.getState(CLIENT_ID);
+ models.kenney.visible=state.travelMode==='foot'&&state.activeCharacter==='kenney';
+ models.bman.visible=state.travelMode==='foot'&&state.activeCharacter==='bman';
+ models.bike.visible=state.travelMode==='bike';
+ models.car.visible=state.travelMode==='car';
+}
+syncModels();
+
+let lightMode='auto',headlightsActive=false;
+function updateHeadlights(isDarkOrRain){
+ const state=server.getState(CLIENT_ID);
+ const isVehicle=state.travelMode==='bike'||state.travelMode==='car';
+ headlightsActive=isVehicle&&(lightMode==='on'||(lightMode==='auto'&&isDarkOrRain));
+
+ const bikeUd=models.bike.userData;
+ bikeUd.beam.visible=headlightsActive;
+ bikeUd.spot.intensity=headlightsActive?6.5:0;
+ bikeUd.bulbMat.color.setHex(headlightsActive?0xfef08a:0x64748b);
+
+ const carUd=models.car.userData;
+ for(const b of carUd.beams)b.visible=headlightsActive;
+ carUd.spot.intensity=headlightsActive?9.5:0;
+ carUd.bulbMat.color.setHex(headlightsActive?0xfef08a:0x64748b);
+}
+
+$('lights').onclick=()=>{
+ lightMode=lightMode==='auto'?'on':lightMode==='on'?'off':'auto';
+ $('lights').textContent=lightMode==='auto'?'💡 Auto':lightMode==='on'?'💡 On':'💡 Off';
+ toast(`Headlights: ${lightMode.toUpperCase()}`);
+};
+
+let camZoom='wide';
+let curDist=5,curHeight=1.7,curPitchOffset=0;
+function toggleCamZoom(){
+ camZoom=camZoom==='wide'?'close':'wide';
+ $('zoom').textContent=camZoom==='wide'?'🔍 Wide':'🔍 Close';
+ toast(`Camera framing: ${camZoom.toUpperCase()}`);
+}
+$('zoom').onclick=toggleCamZoom;
+
+// Compact Radar + Clickable Waypoint Pin
+const radarCanvas=$('radar');
+const radarCtx=radarCanvas.getContext('2d');
+const radarRanges=[220,450,800];
+let radarRangeIdx=1;
+let waypoint=null; // {x, z}
+
+const pinMarker=new THREE.Mesh(
+ new THREE.OctahedronGeometry(1.6,0),
+ new THREE.MeshBasicMaterial({color:0xfacc15})
+);
+const pinBeam=new THREE.Mesh(
+ new THREE.CylinderGeometry(.25,.25,65,8,1,true),
+ new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:.28,side:THREE.DoubleSide})
+);
+const pinGroup=new THREE.Group();
+pinGroup.add(pinMarker,pinBeam);
+pinGroup.visible=false;
+scene.add(pinGroup);
+
+function syncWaypointVisual(){
+ if(!waypoint){pinGroup.visible=false;return}
+ const py=getGroundY(waypoint.x,waypoint.z);
+ pinGroup.position.set(waypoint.x,py,waypoint.z);
+ pinMarker.position.y=4;
+ pinBeam.position.y=32.5;
+ pinGroup.visible=true;
+}
+
+$('radar-range').onclick=e=>{
+ e.stopPropagation();
+ radarRangeIdx=(radarRangeIdx+1)%radarRanges.length;
+ $('radar-range').textContent=`${radarRanges[radarRangeIdx]}m`;
+ toast(`Radar range: ${radarRanges[radarRangeIdx]}m`);
+};
+
+$('radar-clear-pin').onclick=e=>{
+ e.stopPropagation();
+ waypoint=null;
+ syncWaypointVisual();
+ toast('Waypoint cleared');
+};
+
+radarCanvas.addEventListener('click',e=>{
+ e.stopPropagation();
+ const rect=radarCanvas.getBoundingClientRect();
+ const nx=((e.clientX-rect.left)/rect.width)*2-1;
+ const ny=((e.clientY-rect.top)/rect.height)*2-1;
+ const rNorm=Math.hypot(nx,ny);
+ if(rNorm>1)return;
+ const range=radarRanges[radarRangeIdx];
+ const state=server.getState(CLIENT_ID);
+ const relAngle=Math.atan2(ny,nx)+Math.PI/2;
+ const worldAngle=relAngle-camYaw;
+ const dist=rNorm*range;
+ const wx=clamp(state.x+Math.sin(worldAngle)*dist,-HALF+20,HALF-20);
+ const wz=clamp(state.z-Math.cos(worldAngle)*dist,-HALF+20,HALF-20);
+ waypoint={x:Math.round(wx),z:Math.round(wz)};
+ syncWaypointVisual();
+ toast(`📍 Waypoint set (${waypoint.x}, ${waypoint.z})`);
+});
+
+function bearingLabel(dx,dz){
+ const deg=((Math.atan2(dx,-dz)*180/Math.PI)+360)%360;
+ const dirs=['N','NE','E','SE','S','SW','W','NW'];
+ return dirs[Math.round(deg/45)%8];
+}
+
+function updateRadar(px,pz,headingYaw,now){
+ const w=radarCanvas.width,h=radarCanvas.height,cx=w/2,cy=h/2,r=cx-8;
+ const range=radarRanges[radarRangeIdx];
+ radarCtx.clearRect(0,0,w,h);
+
+ radarCtx.save();
+ radarCtx.beginPath();
+ radarCtx.arc(cx,cy,r,0,Math.PI*2);
+ radarCtx.fillStyle='rgba(8,22,36,0.92)';
+ radarCtx.fill();
+ radarCtx.lineWidth=2;
+ radarCtx.strokeStyle='rgba(125,211,252,0.35)';
+ radarCtx.stroke();
+
+ radarCtx.beginPath();
+ radarCtx.arc(cx,cy,r*.5,0,Math.PI*2);
+ radarCtx.lineWidth=1;
+ radarCtx.strokeStyle='rgba(255,255,255,0.12)';
+ radarCtx.stroke();
+
+ radarCtx.beginPath();
+ radarCtx.moveTo(cx,cy);
+ radarCtx.arc(cx,cy,r,-Math.PI/2-.42,-Math.PI/2+.42);
+ radarCtx.closePath();
+ radarCtx.fillStyle='rgba(56,189,248,0.14)';
+ radarCtx.fill();
+
+ const northAngle=-Math.PI/2+headingYaw;
+ const nx=cx+Math.cos(northAngle)*(r-11);
+ const ny=cy+Math.sin(northAngle)*(r-11);
+ radarCtx.fillStyle='#fca5a5';
+ radarCtx.font='bold 16px system-ui,sans-serif';
+ radarCtx.textAlign='center';
+ radarCtx.textBaseline='middle';
+ radarCtx.fillText('N',nx,ny);
+
+ const blips=[];
+ for(const lm of LANDMARK_BLIPS){
+  blips.push({label:lm.short,x:lm.x,z:lm.z,color:lm.color,kind:'landmark'});
+ }
+ for(const st of server.structures.values()){
+  const col=st.type==='campfire'?'#ff8c3b':'#22c55e';
+  blips.push({label:st.type,x:st.x,z:st.z,color:col,kind:'structure'});
+ }
+ if(waypoint){
+  blips.push({label:'Pin',x:waypoint.x,z:waypoint.z,color:'#facc15',kind:'pin'});
+  pinMarker.rotation.y=now*.003;
+  pinMarker.position.y=4+Math.sin(now*.005)*.5;
+ }
+
+ let closest=null,closestDist=Infinity;
+ for(const b of blips){
+  const dx=b.x-px,dz=b.z-pz;
+  const dist=Math.hypot(dx,dz);
+  if(b.kind==='pin'||dist<closestDist){
+   if(b.kind==='pin'){closest={...b,dx,dz,dist};closestDist=0}
+   else if(!waypoint||closest?.kind!=='pin'){closestDist=dist;closest={...b,dx,dz,dist}}
+  }
+
+  const worldAng=Math.atan2(dx,-dz);
+  const relAng=-Math.PI/2+(worldAng+headingYaw);
+  const norm=Math.min(1,dist/range);
+  const clampedR=norm*(r-6);
+  const bx=cx+Math.cos(relAng)*clampedR;
+  const by=cy+Math.sin(relAng)*clampedR;
+
+  if(dist<=range){
+   radarCtx.beginPath();
+   radarCtx.arc(bx,by,b.kind==='landmark'?5:4.2,0,Math.PI*2);
+   radarCtx.fillStyle=b.color;
+   radarCtx.fill();
+   radarCtx.lineWidth=1.5;
+   radarCtx.strokeStyle='#07131d';
+   radarCtx.stroke();
+  }else{
+   const ex=cx+Math.cos(relAng)*(r-3);
+   const ey=cy+Math.sin(relAng)*(r-3);
+   radarCtx.beginPath();
+   radarCtx.arc(ex,ey,3,0,Math.PI*2);
+   radarCtx.fillStyle=b.color;
+   radarCtx.globalAlpha=0.75;
+   radarCtx.fill();
+   radarCtx.globalAlpha=1;
+  }
+ }
+
+ radarCtx.beginPath();
+ radarCtx.arc(cx,cy,4.5,0,Math.PI*2);
+ radarCtx.fillStyle='#ffffff';
+ radarCtx.fill();
+ radarCtx.lineWidth=2;
+ radarCtx.strokeStyle='#0284c7';
+ radarCtx.stroke();
+ radarCtx.restore();
+
+ if(closest){
+  const icon=closest.kind==='pin'?'📍':closest.kind==='structure'?'🏕':'🧭';
+  $('radar-readout').textContent=`${icon} ${closest.label} · ${Math.round(closest.dist)}m ${bearingLabel(closest.dx,closest.dz)}`;
+ }else{
+  $('radar-readout').textContent=`🧭 Range ${range}m`;
+ }
+}
+
+function animatePlayerRig(dt,currentSpeed,isMoving,travelMode,activeChar){
+ if(travelMode==='foot'){
+  const activeRig=models[activeChar]||models.kenney;
+  const ud=activeRig.userData;
+  if(isMoving){
+   ud.stride+=dt*Math.max(5,Math.abs(currentSpeed)*1.9);
+   const swing=Math.sin(ud.stride)*.68;
+   ud.leftLeg.rotation.x=swing;ud.rightLeg.rotation.x=-swing;
+   ud.leftArm.rotation.x=-swing*.75;ud.rightArm.rotation.x=swing*.75;
+   activeRig.position.y=Math.abs(Math.cos(ud.stride))*.06;
+  }else{
+   ud.stride+=dt*2.2;
+   ud.leftLeg.rotation.x*=.82;ud.rightLeg.rotation.x*=.82;
+   ud.leftArm.rotation.x=Math.sin(ud.stride)*.05;ud.rightArm.rotation.x=-Math.sin(ud.stride)*.05;
+   activeRig.position.y=Math.sin(ud.stride)*.02;
+  }
+ }else if(travelMode==='bike'||travelMode==='car'){
+  const vRig=models[travelMode];
+  const ud=vRig.userData;
+  ud.spin-=currentSpeed*dt*2.4;
+  for(const w of ud.wheels)w.rotation.x=ud.spin;
+ }
 }
 
 $('mode').onclick=()=>{
- const state = server.getState(CLIENT_ID);
- state.travelMode = state.travelMode==='foot'?'bike':state.travelMode==='bike'?'car':'foot';
+ const state=server.getState(CLIENT_ID);
+ state.travelMode=state.travelMode==='foot'?'bike':state.travelMode==='bike'?'car':'foot';
  $('mode').textContent=state.travelMode==='foot'?'🚶 Foot':state.travelMode==='bike'?'🏍 Bike':'🚗 Car';
  syncModels();
 };
 $('character').onclick=()=>{
- const state = server.getState(CLIENT_ID);
- state.activeCharacter = state.activeCharacter==='kenney'?'bman':'kenney';
+ const state=server.getState(CLIENT_ID);
+ state.activeCharacter=state.activeCharacter==='kenney'?'bman':'kenney';
  $('character').textContent=state.activeCharacter==='kenney'?'🧑 Kenney':'🧔 BMan';
  syncModels();
 };
 $('teleport').onchange=e=>{
  if(!e.target.value)return;
- const [x,z]=e.target.value.split(',').map(Number);
- server.requestAction(CLIENT_ID, 'UPDATE_POSITION', {x, z: z, y: getHeight(x,z), yaw: 0});
+ const[x,z]=e.target.value.split(',').map(Number);
+ server.requestAction(CLIENT_ID,'UPDATE_POSITION',{x,z,y:getGroundY(x,z),yaw:0});
  syncPlayerVisuals();
  e.target.value='';toast('Teleported to landmark');
 };
 
-function syncPlayerVisuals() {
- const state = server.getState(CLIENT_ID);
- playerRig.position.set(state.x, state.y, state.z);
- yaw = state.yaw;
+let dayTime=.28,weather='Clear',jumpVelocity=0,onGround=true,yaw=0,camYaw=0,camPitch=.27,speed=0;
+function advanceTimeHours(h){
+ dayTime=(dayTime+h/24)%1;
+ const hr=String(Math.floor(dayTime*24)).padStart(2,'0');
+ const mn=String(Math.floor((dayTime*24%1)*60)).padStart(2,'0');
+ toast(`⏰ Time set to ${hr}:${mn}`);
+}
+$('time-step').onclick=()=>advanceTimeHours(3);
+
+$('weather').onclick=()=>{
+ weather=weather==='Clear'?'Rain':'Clear';
+ toast(weather==='Rain'?'🌧 Rain started (warmth drains faster)':'☀️ Skies cleared');
+};
+
+function syncPlayerVisuals(){
+ const state=server.getState(CLIENT_ID);
+ playerRig.position.set(state.x,state.y,state.z);
+ yaw=state.yaw;
 }
 
-let dayTime=.28,weather='Clear',jumpVelocity=0,onGround=true,yaw=0,camYaw=0,camPitch=.27,speed=0;
-
 function updateMeter(k){
- const state = server.getState(CLIENT_ID);
- const v=Math.round(clamp(state.needs[k],0,100));
- $(k+'-v').textContent=v;
- $(k+'-bar').style.width=v+'%';
+ const state=server.getState(CLIENT_ID);
+ const v=Math.round(clamp(state.needs[k]??100,0,100));
+ const num=$(k+'-v'),bar=$(k+'-bar');
+ if(num)num.textContent=v;
+ if(bar)bar.style.width=v+'%';
 }
 
 function updateNeeds(dt,moving){
- const state = server.getState(CLIENT_ID);
+ const state=server.getState(CLIENT_ID);
  state.needs.hunger=clamp(state.needs.hunger-dt*.025,0,100);
  state.needs.thirst=clamp(state.needs.thirst-dt*.043,0,100);
- state.needs.stamina=moving?clamp(state.needs.stamina-dt*2.2,0,100):clamp(state.needs.stamina+dt*4,0,100);
+ state.needs.energy=clamp(state.needs.energy-dt*(moving?.09:.02),0,100);
+ const stamDrain=state.needs.energy<20?3.4:2.2;
+ state.needs.stamina=moving?clamp(state.needs.stamina-dt*stamDrain,0,100):clamp(state.needs.stamina+dt*(state.needs.energy<20?2:4),0,100);
  state.needs.warmth=clamp(state.needs.warmth-dt*(weather==='Rain'?.13:.035),0,100);
  if(state.needs.hunger<=0||state.needs.thirst<=0||state.needs.warmth<8)state.needs.health=clamp(state.needs.health-dt*.55,0,100);
- if(state.needs.hunger>65&&state.needs.thirst>65&&state.needs.warmth>25)state.needs.health=clamp(state.needs.health+dt*.08,0,100);
+ if(state.needs.hunger>65&&state.needs.thirst>65&&state.needs.warmth>25&&state.needs.energy>20)state.needs.health=clamp(state.needs.health+dt*.08,0,100);
  Object.keys(state.needs).forEach(updateMeter);
 }
 
-function placeStructureVisuals(struct) {
- const y=getHeight(struct.x,struct.z),g=new THREE.Group();
+const structureVisuals=new Map();
+function clearStructureVisuals(){
+ for(const g of structureVisuals.values())scene.remove(g);
+ structureVisuals.clear();
+}
+function placeStructureVisuals(struct){
+ const y=getGroundY(struct.x,struct.z),g=new THREE.Group();
  if(struct.type==='campfire'){
   const stones=new THREE.Mesh(new THREE.TorusGeometry(.75,.16,6,12),new THREE.MeshStandardMaterial({color:0x777b7c}));
   stones.rotation.x=Math.PI/2;stones.position.y=.18;g.add(stones);
@@ -475,56 +1003,87 @@ function placeStructureVisuals(struct) {
   const leg4=leg1.clone();leg4.position.set(.8,.5,.4);g.add(leg4);
  }
  g.position.set(struct.x,y,struct.z);g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);
+ structureVisuals.set(struct.id,g);
  return g;
 }
 
 function buildSavePayload(){
- const state = server.getState(CLIENT_ID);
- return {
-  x:state.x,y:state.y,z:state.z,yaw:state.yaw,dayTime,
+ const state=server.getState(CLIENT_ID);
+ return{
+  version:SAVE_VERSION,savedAt:new Date().toISOString(),
+  x:state.x,y:state.y,z:state.z,yaw:state.yaw,dayTime,weather,
+  waypoint:waypoint?{...waypoint}:null,
   inventory:state.inventory,needs:state.needs,crafted:state.crafted,
-  missions:state.missions,island:state.island,
+  missions:state.missions,discoveries:state.discoveries,island:state.island,
   placed:Array.from(server.structures.values()),
   travelMode:state.travelMode,activeCharacter:state.activeCharacter
  };
 }
 
-function saveGame(){
- try{
-  localStorage.setItem('edgeOfEmberSaveV2',JSON.stringify(buildSavePayload()));
-  toast('Game saved on this device');
- }catch(e){toast('Save unavailable in this browser')}
+function migrateSave(data){
+ if(!data||typeof data!=='object')return null;
+ const out={...data};
+ if(!out.version||out.version<4){
+  out.version=SAVE_VERSION;
+  out.discoveries=Array.isArray(out.discoveries)?out.discoveries:[];
+  out.weather=out.weather||'Clear';
+  out.inventory={rawFish:0,fish:0,...(out.inventory||{})};
+  out.needs={energy:100,...(out.needs||{})};
+  out.savedAt=out.savedAt||new Date().toISOString();
+ }
+ return out;
 }
 
-function loadGame(){
- try{
-  const d=JSON.parse(localStorage.getItem('edgeOfEmberSaveV2')||'null');
-  if(!d)return false;
-  server.initPlayer(CLIENT_ID, {x:d.x, y:d.y, z:d.z, yaw:d.yaw, island:d.island, travelMode:d.travelMode, activeCharacter:d.activeCharacter});
-  const state = server.getState(CLIENT_ID);
-  Object.assign(state.inventory, d.inventory||{});
-  Object.assign(state.needs, d.needs||{});
-  Object.assign(state.crafted, d.crafted||{});
-  if(d.missions) state.missions = d.missions;
-  if(Array.isArray(d.placed)){
-   for(const p of d.placed){
-    server.structures.set(p.id, p);
-    placeStructureVisuals(p);
-   }
+function applySaveData(raw){
+ const d=migrateSave(raw);
+ if(!d||typeof d.x!=='number'||typeof d.z!=='number')return false;
+ clearStructureVisuals();server.structures.clear();server.nextStructureId=1;
+ server.initPlayer(CLIENT_ID,{
+  x:d.x,y:d.y,z:d.z,yaw:d.yaw,island:d.island,
+  travelMode:d.travelMode,activeCharacter:d.activeCharacter,discoveries:d.discoveries
+ });
+ const state=server.getState(CLIENT_ID);
+ Object.assign(state.inventory,d.inventory||{});
+ Object.assign(state.needs,d.needs||{});
+ Object.assign(state.crafted,d.crafted||{});
+ if(Array.isArray(d.missions)&&d.missions.length)state.missions=d.missions;
+ if(Array.isArray(d.placed)){
+  for(const p of d.placed){
+   server.structures.set(p.id,p);
+   if(p.id>=server.nextStructureId)server.nextStructureId=p.id+1;
+   placeStructureVisuals(p);
   }
-  dayTime=d.dayTime??.28;
-  syncPlayerVisuals();
-  syncModels();
-  $('mode').textContent=state.travelMode==='foot'?'🚶 Foot':state.travelMode==='bike'?'🏍 Bike':'🚗 Car';
-  $('character').textContent=state.activeCharacter==='kenney'?'🧑 Kenney':'🧔 BMan';
-  Object.keys(state.needs).forEach(updateMeter);
-  return true;
- }catch(e){return false}
+ }
+ waypoint=d.waypoint&&typeof d.waypoint.x==='number'&&typeof d.waypoint.z==='number'?{x:d.waypoint.x,z:d.waypoint.z}:null;
+ syncWaypointVisual();
+ dayTime=d.dayTime??.28;weather=d.weather==='Rain'?'Rain':'Clear';
+ syncPlayerVisuals();syncModels();
+ $('mode').textContent=state.travelMode==='foot'?'🚶 Foot':state.travelMode==='bike'?'🏍 Bike':'🚗 Car';
+ $('character').textContent=state.activeCharacter==='kenney'?'🧑 Kenney':'🧔 BMan';
+ Object.keys(state.needs).forEach(updateMeter);
+ return true;
 }
 
-$('save').onclick=saveGame;
-const loadedSave=loadGame();
-if(!loadedSave) syncPlayerVisuals();
+function saveGame(silent=false){
+ try{
+  const current=localStorage.getItem(SAVE_KEY);
+  if(current)localStorage.setItem(BACKUP_KEY,current);
+  localStorage.setItem(SAVE_KEY,JSON.stringify(buildSavePayload()));
+  if(!silent)toast(`Saved (v${SAVE_VERSION} · backup updated)`);
+ }catch(e){if(!silent)toast('Save unavailable in this browser')}
+}
+function loadFromKey(key){try{const txt=localStorage.getItem(key);return txt?applySaveData(JSON.parse(txt)):false}catch(e){return false}}
+function loadGame(){
+ if(loadFromKey(SAVE_KEY))return'v4';
+ if(loadFromKey(BACKUP_KEY)){saveGame(true);return'backup'}
+ if(loadFromKey(LEGACY_V3_KEY)){saveGame(true);return'migrated'}
+ if(loadFromKey(LEGACY_V2_KEY)){saveGame(true);return'migrated'}
+ return null;
+}
+
+$('save').onclick=()=>saveGame(false);
+const loadResult=loadGame();
+if(!loadResult)syncPlayerVisuals();
 
 function openPanel(title,html){$('panel-title').textContent=title;$('panel-content').innerHTML=html;$('panel-screen').style.display='flex'}
 function closePanel(){$('panel-screen').style.display='none'}
@@ -532,167 +1091,180 @@ $('panel-close').onclick=closePanel;
 $('panel-screen').addEventListener('click',e=>{if(e.target===$('panel-screen'))closePanel()});
 
 function inventoryHTML(){
- const state = server.getState(CLIENT_ID);
- const desc={wood:'Building material',stone:'Crafting material',fiber:'Plant fibre',berry:'Wild food (+24 hunger)',water:'Clean water (+35 thirst)',rawMeat:'Raw meat (cook at campfire)',meat:'Cooked meat (+45 hunger)'};
- return `<div class="grid-items">${Object.entries(state.inventory).map(([k,v])=>`<div class="item"><b>${k==='rawMeat'?'Raw Meat':k[0].toUpperCase()+k.slice(1)}: ${v}</b><small>${desc[k]||''}</small></div>`).join('')}</div><p>Collect resources around the island with Interact. Hunt deer for raw meat and cook it at a campfire.</p>`;
+ const state=server.getState(CLIENT_ID);
+ const desc={
+  wood:'Building material',stone:'Crafting material',fiber:'Plant fibre',
+  berry:'Wild food (+24 hunger)',water:'Clean water (+35 thirst)',
+  rawMeat:'Raw meat (cook at campfire)',meat:'Cooked meat (+45 hunger)',
+  rawFish:'Raw fish (cook at campfire)',fish:'Cooked fish (+38 hunger, +10 energy)'
+ };
+ const label={rawMeat:'Raw Meat',rawFish:'Raw Fish'};
+ return `<div class="grid-items">${Object.entries(state.inventory).map(([k,v])=>`<div class="item"><b>${label[k]||k[0].toUpperCase()+k.slice(1)}: ${v}</b><small>${desc[k]||''}</small></div>`).join('')}</div><p>Fish at shoreline bobber rings, hunt deer calmly before they flee, and cook raw food at a campfire.</p>`;
 }
 $('inventory').onclick=()=>openPanel('🎒 Inventory',inventoryHTML());
 
 const recipes=[
- {name:'Campfire',desc:'Provides warmth, light, and cooks raw meat.',cost:{wood:5,stone:3},make:'campfire'},
- {name:'Simple Shelter',desc:'A basic shelter where you can rest & recover.',cost:{wood:12,fiber:6},make:'shelter'},
+ {name:'Campfire',desc:'Provides warmth, light, and cooks raw meat & fish.',cost:{wood:5,stone:3},make:'campfire'},
+ {name:'Simple Shelter',desc:'Sleep to restore energy, stamina, warmth & health.',cost:{wood:12,fiber:6},make:'shelter'},
  {name:'Stone Axe',desc:'Increases gather reach & wood/stone/meat yield.',cost:{wood:3,stone:5,fiber:2},make:'axe'},
  {name:'Workbench',desc:'Required for advanced crafting.',cost:{wood:8,stone:4},make:'workbench'},
  {name:'Storage Crate',desc:'Securely store your resources.',cost:{wood:10,fiber:4},make:'storage'}
 ];
 
 $('crafting').onclick=()=>{
- const state = server.getState(CLIENT_ID);
+ const state=server.getState(CLIENT_ID);
  const canPay=(cost)=>Object.entries(cost).every(([k,v])=>(state.inventory[k]||0)>=v);
  openPanel('🛠 Crafting',`<div class="grid-items">${recipes.map(r=>`<div class="item"><b>${r.name}${(state.crafted[r.make]||0)>0?' ('+(state.crafted[r.make]+')':''}</b><small>${r.desc}<br>Cost: ${Object.entries(r.cost).map(([k,v])=>v+' '+k).join(', ')}</small><button data-craft="${r.make}" ${canPay(r.cost)?'':'disabled'}>Craft</button></div>`).join('')}</div>`);
 };
 
-$('panel-content').addEventListener('click',e=>{
- const key=e.target.dataset.craft;if(!key)return;
- const r=recipes.find(x=>x.make===key);if(!r)return;
- const res = server.requestAction(CLIENT_ID, 'CRAFT', {type: key});
- if(res.error){toast(res.error);return}
- toast(res.msg);
- $('crafting').click();
-});
-
 $('build').onclick=()=>{
- const state = server.getState(CLIENT_ID);
+ const state=server.getState(CLIENT_ID);
  openPanel('🏕 Build',`<p>Build at your current location. Craft the required item first.</p><div class="grid-items">${recipes.filter(r=>['campfire','shelter','storage','workbench'].includes(r.make)).map(r=>`<div class="item"><b>${r.name}</b><small>Cost: ${Object.entries(r.cost).map(([k,v])=>v+' '+k).join(', ')}</small><button data-build="${r.make}" ${(state.crafted[r.make]||0)>0?'':'disabled'}>Place</button></div>`).join('')}</div>`);
 };
 
+let journalTab='missions';
+function renderJournal(){
+ const state=server.getState(CLIENT_ID);
+ const hasBackup=!!localStorage.getItem(BACKUP_KEY);
+ let body='';
+ if(journalTab==='missions'){
+  body=`<div style="display:flex;flex-direction:column;gap:8px">${state.missions.map(m=>`<div class="mission-item ${m.completed?'completed':''}"><h4>${m.completed?'✅':'📌'} ${m.title}</h4><p>${m.desc}</p>${m.completed?`<small style="color:#22c55e">Reward: ${m.reward}</small>`:''}</div>`).join('')}</div>`;
+ }else{
+  body=`<p style="margin:0 0 8px;color:#94a3b8;font-size:11px">Discoveries logged: ${state.discoveries.length} / ${LORE_CLUES.length} — Visit island landmarks to uncover <i>The Ember Project</i>.</p><div style="display:flex;flex-direction:column;gap:8px">${LORE_CLUES.map(clue=>{
+   const found=state.discoveries.includes(clue.id);
+   return `<div class="mission-item ${found?'clue':'locked'}"><h4>${found?'📘 '+clue.title:'🔒 Undiscovered Signal'} <small style="font-weight:400;color:#94a3b8">· ${clue.category}</small></h4><p>${found?clue.text:'Explore the island landmarks to recover this record.'}</p></div>`;
+  }).join('')}</div>`;
+ }
+ const saveMeta=`<div class="save-meta">Save Schema: v${SAVE_VERSION} · Primary: ${localStorage.getItem(SAVE_KEY)?'Ready':'None'} · Backup: ${hasBackup?'Available':'None'} ${hasBackup?'<button data-restore-backup="true" class="secondary" style="margin-top:6px;width:100%">↺ Restore Backup Save</button>':''}</div>`;
+ openPanel('📜 Journal',`<div class="tabs"><button data-jtab="missions" class="${journalTab==='missions'?'active':''}">Missions</button><button data-jtab="discoveries" class="${journalTab==='discoveries'?'active':''}">Discoveries (${state.discoveries.length}/${LORE_CLUES.length})</button></div>${body}${saveMeta}`);
+}
+$('missions').onclick=renderJournal;
+
 $('panel-content').addEventListener('click',e=>{
- const t=e.target.dataset.build;if(!t)return;
- const state = server.getState(CLIENT_ID);
- const x=state.x-Math.sin(yaw)*4, z=state.z-Math.cos(yaw)*4;
- const res = server.requestAction(CLIENT_ID, 'PLACE', {type: t, x, z});
- if(res.error){toast(res.error);return}
- placeStructureVisuals(res.structure);
- toast(`${t} placed`);
- closePanel();
+ const btn=e.target.closest('button');
+ if(!btn)return;
+ if(btn.dataset.jtab){journalTab=btn.dataset.jtab;renderJournal();return}
+ if(btn.dataset.restoreBackup){
+  if(loadFromKey(BACKUP_KEY)){toast('Backup save restored');renderJournal()}
+  else toast('No valid backup found');
+  return;
+ }
+ if(btn.dataset.craft){
+  const res=server.requestAction(CLIENT_ID,'CRAFT',{type:btn.dataset.craft});
+  if(res.error){toast(res.error);return}
+  toast(res.msg);$('crafting').click();return;
+ }
+ if(btn.dataset.build){
+  const state=server.getState(CLIENT_ID);
+  const x=state.x-Math.sin(yaw)*4,z=state.z-Math.cos(yaw)*4;
+  const res=server.requestAction(CLIENT_ID,'PLACE',{type:btn.dataset.build,x,z});
+  if(res.error){toast(res.error);return}
+  placeStructureVisuals(res.structure);toast(`${btn.dataset.build} placed`);closePanel();return;
+ }
+ if(btn.dataset.sail){
+  const res=server.requestAction(CLIENT_ID,'TRAVEL_ISLAND',{destination:btn.dataset.sail});
+  if(res.success){toast(res.msg);syncPlayerVisuals();closePanel()}else toast(res.error);
+  return;
+ }
+ if(btn.dataset.repair){
+  const res=server.requestAction(CLIENT_ID,'INTERACT_STRUCTURE',{type:'trawler',repair:true,x:0,z:950});
+  if(res.success){toast(res.msg);closePanel()}else toast(res.error);
+ }
 });
 
-$('missions').onclick=()=>{
- const state = server.getState(CLIENT_ID);
- openPanel('📜 Journal', `<div style="display:flex;flex-direction:column;gap:8px">${state.missions.map(m=>`<div class="mission-item ${m.completed?'completed':''}"><h4>${m.completed?'✅':'📌'} ${m.title}</h4><p>${m.desc}</p>${m.completed?`<small style="color:#22c55e">Reward Claimed</small>`:''}</div>`).join('')}</div>`);
-};
-
 function nearestResource(){
- const state = server.getState(CLIENT_ID);
+ const state=server.getState(CLIENT_ID);
  let best=null,d=state.crafted.axe>0?11:8;
- for(const r of resources)if(r.active){
-  const n=Math.hypot(r.x-state.x,r.z-state.z);
-  if(n<d){best=r;d=n}
- }
+ for(const r of resources)if(r.active){const n=Math.hypot(r.x-state.x,r.z-state.z);if(n<d){best=r;d=n}}
  return best;
 }
-
 function nearestAnimal(){
- const state = server.getState(CLIENT_ID);
- let best=null,d=6.5;
- for(const a of animals)if(!a.hunted){
-  const n=Math.hypot(a.group.position.x-state.x,a.group.position.z-state.z);
-  if(n<d){best=a;d=n}
- }
+ const state=server.getState(CLIENT_ID);
+ let best=null,d=7.5;
+ for(const a of animals)if(!a.hunted){const n=Math.hypot(a.group.position.x-state.x,a.group.position.z-state.z);if(n<d){best=a;d=n}}
  return best;
 }
-
+function nearestFishingSpot(){
+ const state=server.getState(CLIENT_ID);
+ let best=null,d=14;
+ for(const s of FISHING_SPOTS){const n=Math.hypot(s.x-state.x,s.z-state.z);if(n<d){best=s;d=n}}
+ return best;
+}
 function nearestStructure(){
- const state = server.getState(CLIENT_ID);
- let best=null, d=7;
- for(const s of server.structures.values()){
-  const n=Math.hypot(s.x-state.x, s.z-state.z);
-  if(n<d){best=s; d=n;}
- }
+ const state=server.getState(CLIENT_ID);
+ let best=null,d=7.5;
+ for(const s of server.structures.values()){const n=Math.hypot(s.x-state.x,s.z-state.z);if(n<d){best=s;d=n}}
  return best;
 }
 
 function interact(){
+ const state=server.getState(CLIENT_ID);
  const r=nearestResource();
  if(r){
-  const res = server.requestAction(CLIENT_ID, 'GATHER', {id: r.id});
-  if(res.success){
-   r.active=false; r.group.visible=false;
-   toast(res.msg);
-   setTimeout(()=>{r.active=true; r.group.visible=true}, 60000);
-  }else{toast(res.error)}
+  const res=server.requestAction(CLIENT_ID,'GATHER',{id:r.id});
+  if(res.success){r.active=false;r.group.visible=false;toast(res.msg);setTimeout(()=>{r.active=true;r.group.visible=true},60000)}
+  else toast(res.error);
   return;
  }
- 
+
  const prey=nearestAnimal();
  if(prey){
-  const res = server.requestAction(CLIENT_ID, 'HUNT', {animalData: {x: prey.group.position.x, z: prey.group.position.z}});
-  if(res.success){
-   prey.hunted=true; prey.group.visible=false;
-   toast(res.msg);
-   setTimeout(()=>{prey.hunted=false; prey.group.visible=true}, 45000);
-  }else{toast(res.error)}
+  const res=server.requestAction(CLIENT_ID,'HUNT',{animalData:{x:prey.group.position.x,z:prey.group.position.z}});
+  if(res.success){prey.hunted=true;prey.group.visible=false;toast(res.msg);setTimeout(()=>{prey.hunted=false;prey.group.visible=true},45000)}
+  else toast(res.error);
   return;
  }
 
- const struct = nearestStructure();
- if(struct){
-  if(struct.type === 'trawler' || (struct.x === 0 && struct.z === 950)) { // Beached Trawler landmark approx
-   const state = server.getState(CLIENT_ID);
-   if(state.missions.find(m=>m.id===4)?.completed) {
-    openPanel('⛵ Beached Trawler', `<p>The trawler is repaired and seaworthy.</p><div class="grid-items"><div class="item"><b>Travel to East Marsh</b><small>Discover new resources and mysteries.</small><button data-sail="east">Set Sail</button></div><div class="item"><b>Return to South Cove</b><small>Go back to the spawn island.</small><button data-sail="south">Set Sail</button></div></div>`);
-   } else {
-    openPanel('⛵ Beached Trawler', `<p>A damaged trawler. It could be repaired to travel between islands.</p><div class="grid-items"><div class="item"><b>Repair Trawler</b><small>Cost: 5 Wood, 5 Fiber</small><button data-repair="true">Repair</button></div></div>`);
-   }
-   return;
+ const fishSpot=nearestFishingSpot();
+ if(fishSpot){
+  const res=server.requestAction(CLIENT_ID,'FISH',{spotId:fishSpot.id});
+  if(res.success)toast(res.msg);else toast(res.error);
+  return;
+ }
+
+ if(Math.hypot(state.x-0,state.z-950)<11){
+  if(state.missions.find(m=>m.id===4)?.completed){
+   openPanel('⛵ Beached Trawler',`<p>The trawler is repaired and seaworthy.</p><div class="grid-items"><div class="item"><b>Travel to East Marsh</b><small>Discover new terrain and mysteries.</small><button data-sail="east">Set Sail</button></div><div class="item"><b>Return to South Cove</b><small>Go back to the spawn island.</small><button data-sail="south">Set Sail</button></div></div>`);
+  }else{
+   openPanel('⛵ Beached Trawler',`<p>A damaged trawler. Repair it to sail between islands.</p><div class="grid-items"><div class="item"><b>Repair Trawler</b><small>Cost: 5 Wood, 5 Fiber</small><button data-repair="true">Repair</button></div></div>`);
   }
-  
-  const res = server.requestAction(CLIENT_ID, 'INTERACT_STRUCTURE', {type: struct.type, x: struct.x, z: struct.z});
-  if(res.success){toast(res.msg)}else{toast(res.error)}
   return;
  }
 
- const state = server.getState(CLIENT_ID);
+ const struct=nearestStructure();
+ if(struct){
+  const res=server.requestAction(CLIENT_ID,'INTERACT_STRUCTURE',{type:struct.type,x:struct.x,z:struct.z});
+  if(res.success){
+   if(res.slept)dayTime=(dayTime+.24)%1;
+   toast(res.msg);
+   Object.keys(state.needs).forEach(updateMeter);
+  }else toast(res.error);
+  return;
+ }
+
  if(state.z>780||Math.hypot(state.x-880,state.z-120)<80){
-  const res = server.requestAction(CLIENT_ID, 'CONSUME', {item: 'water'}); // Hack: auto collect water
-  // Actually, let's just give water via a specific action or keep it simple
-  toast('Collected fresh water');
-  state.inventory.water = (state.inventory.water||0) + 1;
+  const res=server.requestAction(CLIENT_ID,'COLLECT_WATER');
+  if(res.success)toast(res.msg);else toast(res.error);
   return;
  }
  toast('Nothing nearby to interact with');
 }
 
-$('panel-content').addEventListener('click', e=>{
- if(e.dataset.sail){
-  const res = server.requestAction(CLIENT_ID, 'TRAVEL_ISLAND', {destination: e.dataset.sail});
-  if(res.success){
-   toast(res.msg);
-   syncPlayerVisuals();
-   closePanel();
-  }else{toast(res.error)}
- }
- if(e.dataset.repair){
-  const res = server.requestAction(CLIENT_ID, 'INTERACT_STRUCTURE', {type: 'trawler', repair: true, x: 0, z: 950});
-  if(res.success){toast(res.msg); closePanel();}else{toast(res.error)}
- }
-});
-
 $('interact').onclick=interact;
 
 $('eat').onclick=()=>{
- const res = server.requestAction(CLIENT_ID, 'CONSUME', {item: 'meat'});
- if(res.success) toast(res.msg);
- else {
-  const res2 = server.requestAction(CLIENT_ID, 'CONSUME', {item: 'berry'});
-  if(res2.success) toast(res2.msg);
-  else toast('No food in inventory');
+ const state=server.getState(CLIENT_ID);
+ for(const food of ['meat','fish','berry']){
+  const res=server.requestAction(CLIENT_ID,'CONSUME',{item:food});
+  if(res.success){toast(res.msg);Object.keys(state.needs).forEach(updateMeter);return}
  }
+ toast('No food in inventory');
 };
 
 $('drink').onclick=()=>{
- const res = server.requestAction(CLIENT_ID, 'CONSUME', {item: 'water'});
- if(res.success) toast(res.msg);
+ const state=server.getState(CLIENT_ID);
+ const res=server.requestAction(CLIENT_ID,'CONSUME',{item:'water'});
+ if(res.success){toast(res.msg);Object.keys(state.needs).forEach(updateMeter)}
  else toast('No water in inventory');
 };
 
@@ -700,7 +1272,19 @@ let joy={x:0,z:0},joyId=null;const joyZone=$('joy'),stick=$('stick');
 joyZone.addEventListener('touchstart',e=>{e.preventDefault();joyId=e.changedTouches[0].identifier},{passive:false});
 joyZone.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joyId){const r=joyZone.getBoundingClientRect(),dx=clamp(t.clientX-(r.left+59),-39,39),dy=clamp(t.clientY-(r.top+59),-39,39);stick.style.transform=`translate(${dx}px,${dy}px)`;joy={x:dx/39,z:dy/39}}},{passive:false});
 function resetJoy(e){for(const t of e.changedTouches)if(t.identifier===joyId){joyId=null;joy={x:0,z:0};stick.style.transform='translate(0,0)'}}joyZone.addEventListener('touchend',resetJoy);joyZone.addEventListener('touchcancel',resetJoy);
-const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='e')interact();if(e.key.toLowerCase()==='i')$('inventory').click();if(e.key.toLowerCase()==='c')$('crafting').click();if(e.key.toLowerCase()==='m')$('missions').click();if(e.key===' ')jump()});
+const keys={};
+addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ keys[k]=true;
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ if(k==='e')interact();
+ if(k==='i')$('inventory').click();
+ if(k==='c')$('crafting').click();
+ if(k==='m')$('missions').click();
+ if(k==='v')toggleCamZoom();
+ if(k==='t')advanceTimeHours(3);
+ if(e.key===' ')jump();
+});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function getInput(){let x=joy.x,z=joy.z;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;if(keys.w||keys.arrowup)z-=1;if(keys.s||keys.arrowdown)z+=1;const l=Math.hypot(x,z);return l>1?{x:x/l,z:z/l}:{x,z}}
 let lookId=null,lastLook={x:0,y:0},mouseDown=false;
@@ -711,127 +1295,150 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse
 addEventListener('pointermove',e=>{if(mouseDown){camYaw-=(e.clientX-lastLook.x)*.005;camPitch=clamp(camPitch+(e.clientY-lastLook.y)*.004,.04,.95);lastLook={x:e.clientX,y:e.clientY}}});
 
 function jump(){
- const state = server.getState(CLIENT_ID);
+ const state=server.getState(CLIENT_ID);
  if(onGround&&state.travelMode==='foot'&&state.needs.stamina>8){
-  jumpVelocity=7.2;onGround=false;state.needs.stamina-=8;
+  jumpVelocity=7.2;onGround=false;state.needs.stamina-=8;state.needs.energy=clamp(state.needs.energy-.8,0,100);
  }
 }
 $('jump').onclick=jump;
 
 let weatherClock=0;
-function updateSky(dt,t){
+function updateSky(dt){
  dayTime=(dayTime+dt/1000)%1;weatherClock+=dt;
- if(weatherClock>170){weatherClock=0;weather=Math.random()<.18?'Rain':'Clear';}
+ if(weatherClock>170){weatherClock=0;weather=Math.random()<.22?'Rain':'Clear'}
  const a=dayTime*Math.PI*2-Math.PI/2,sy=Math.sin(a),sx=Math.cos(a),day=clamp((sy+.16)/.75,0,1);
  sun.position.set(sx*850,Math.max(35,sy*900),420);sun.intensity=.08+day*(weather==='Rain'?1.05:2.1);
- const state = server.getState(CLIENT_ID);
- const fogColor = state.island === 'east' ? new THREE.Color(0x2d4a3e) : skyDay.clone();
- const sky=skyNight.clone().lerp(fogColor,day);if(weather==='Rain')sky.lerp(new THREE.Color(0x536575),.45);
- scene.background.copy(sky);scene.fog.color.copy(sky);scene.fog.density=(weather==='Rain'?.0012:.00068)+(1-day)*.00035;
+ const state=server.getState(CLIENT_ID);
+ const fogColor=state.island==='east'?new THREE.Color(0x2d4a3e):skyDay.clone();
+ const sky=skyNight.clone().lerp(fogColor,day);if(weather==='Rain')sky.lerp(new THREE.Color(0x536575),.48);
+ scene.background.copy(sky);scene.fog.color.copy(sky);scene.fog.density=(weather==='Rain'?.00125:.00068)+(1-day)*.00035;
  $('weather').textContent=(weather==='Rain'?'🌧 Rain':day>.7?'☀️ Clear':day>.25?'🌅 Dusk':'🌙 Night')+' · '+Math.floor(dayTime*24)+':00';
+ updateHeadlights(day<.45||weather==='Rain');
 }
 
 let high=true;$('quality').onclick=()=>{high=!high;renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.6:1));renderer.shadowMap.enabled=high;sun.castShadow=high;$('quality').textContent=high?'⚙ High':'⚙ Eco'};
 async function requestLandscape(){try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');toast('Landscape mode requested')}catch(e){toast('Rotate your phone to landscape; orientation lock is not supported here')}}
 $('landscape').onclick=requestLandscape;
 
-function getZone(x,z,y){
- const state = server.getState(CLIENT_ID);
- if(state.island === 'east') return 'East Marsh & Ruins';
- if(z< -500&&y>35)return'North Peak & Relay';
- if(x< -600)return'West Quarry & Cliffs';
- if(x>500)return'East Marsh & Ruins';
- if(z>500)return'South Cove — Spawn';
- return'Central Timberland';
-}
-
 let previous=performance.now(),autoSaveTimer=0;
 function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(.05,(now-previous)/1000);
  previous=now;
- const state = server.getState(CLIENT_ID);
+ const state=server.getState(CLIENT_ID);
  const move=getInput(),moving=Math.hypot(move.x,move.z)>.08,vehicle=state.travelMode!=='foot';
- 
+
  if(vehicle){
   const max=state.travelMode==='car'?36.1:27.8,target=-move.z*max;
   speed+=(target-speed)*Math.min(1,3.5*dt);
   yaw-=move.x*(state.travelMode==='car'?1.4:1.75)*dt;
   camYaw+=(yaw-camYaw)*Math.min(1,2.5*dt);
  }else{
-  const angle=Math.atan2(-move.x,-move.z)+camYaw,target=moving?6:0;
+  const angle=Math.atan2(-move.x,-move.z)+camYaw,target=moving?(state.needs.energy<20?4.2:6):0;
   speed+=(target-speed)*Math.min(1,12*dt);
   if(moving){let diff=angle-yaw;while(diff< -Math.PI)diff+=Math.PI*2;while(diff>Math.PI)diff-=Math.PI*2;yaw+=diff*Math.min(1,10*dt)}
  }
- 
+
  const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
  playerRig.position.addScaledVector(dir,speed*dt);
- 
+
  if(!onGround){
   jumpVelocity-=18*dt;playerRig.position.y+=jumpVelocity*dt;
   if(playerRig.position.y<=getHeight(playerRig.position.x,playerRig.position.z)){
    playerRig.position.y=getHeight(playerRig.position.x,playerRig.position.z);jumpVelocity=0;onGround=true;
   }
  }
- 
+
  playerRig.position.x=clamp(playerRig.position.x,-HALF+15,HALF-15);
  playerRig.position.z=clamp(playerRig.position.z,-HALF+15,HALF-15);
- const ground=Math.max(-.4,getHeight(playerRig.position.x,playerRig.position.z));
+ const ground=getGroundY(playerRig.position.x,playerRig.position.z);
  if(onGround)playerRig.position.y+=(ground-playerRig.position.y)*Math.min(1,16*dt);
  playerRig.rotation.y=yaw;
- 
- // Sync back to server (Rule 9: Client predicts, server validates periodically in real multiplayer)
- server.requestAction(CLIENT_ID, 'UPDATE_POSITION', {x: playerRig.position.x, y: playerRig.position.y, z: playerRig.position.z, yaw: yaw});
- 
- if(mixer){
-  mixer.update(dt);
-  if(walkAction&&idleAction&&walkAction!==idleAction){
-   if(moving&&!vehicle){if(!walkAction.isRunning()){idleAction.stop();walkAction.reset().play()}}
-   else if(!idleAction.isRunning()){walkAction.stop();idleAction.reset().play()}
-  }
- }
- 
- const dist=state.travelMode==='car'?9:state.travelMode==='bike'?6.5:5;
- const height=state.travelMode==='car'?2.5:state.travelMode==='bike'?2:1.7;
- const target=playerRig.position.clone().add(new THREE.Vector3(0,height,0));
- const cx=target.x+Math.sin(camYaw)*Math.cos(camPitch)*dist;
- const cz=target.z+Math.cos(camYaw)*Math.cos(camPitch)*dist;
- const cy=Math.max(getHeight(cx,cz)+.8,target.y+Math.sin(camPitch)*dist);
+
+ animatePlayerRig(dt,speed,moving,state.travelMode,state.activeCharacter);
+
+ server.requestAction(CLIENT_ID,'UPDATE_POSITION',{x:playerRig.position.x,y:playerRig.position.y,z:playerRig.position.z,yaw});
+
+ const baseDist=state.travelMode==='car'?9.4:state.travelMode==='bike'?6.8:5.0;
+ const baseHeight=state.travelMode==='car'?2.55:state.travelMode==='bike'?2.05:1.7;
+ const zoomFactor=camZoom==='close'?.78:1.12;
+ const pitchOffset=camZoom==='close'?-0.03:0.03;
+ curDist+=(baseDist*zoomFactor-curDist)*Math.min(1,6*dt);
+ curHeight+=(baseHeight-curHeight)*Math.min(1,6*dt);
+ curPitchOffset+=(pitchOffset-curPitchOffset)*Math.min(1,6*dt);
+
+ const effectivePitch=clamp(camPitch+curPitchOffset,.04,.95);
+ const target=playerRig.position.clone().add(new THREE.Vector3(0,curHeight,0));
+ const cx=target.x+Math.sin(camYaw)*Math.cos(effectivePitch)*curDist;
+ const cz=target.z+Math.cos(camYaw)*Math.cos(effectivePitch)*curDist;
+ const cy=Math.max(getHeight(cx,cz)+.8,target.y+Math.sin(effectivePitch)*curDist);
  camera.position.set(cx,cy,cz);camera.lookAt(target);
- 
+
+ updateRadar(playerRig.position.x,playerRig.position.z,camYaw,now);
+
  for(const b of beacons)b.material.opacity=.14+Math.sin(now*.004)*.07;
  if(summitLight)summitLight.visible=Math.floor(now/450)%2===0;
- 
- for(const a of animals)if(!a.hunted){
-  a.phase+=dt*.7;a.group.position.x=a.x+Math.sin(a.phase)*1.7;a.group.position.z=a.z+Math.cos(a.phase*.8)*1.7;
-  a.group.position.y=getHeight(a.group.position.x,a.group.position.z);a.group.rotation.y=Math.sin(a.phase)*.35;
+
+ for(const fm of fishingMeshes){
+  const pulse=.85+Math.sin(now*.004)*.15;
+  fm.ring.scale.set(pulse,pulse,1);
+  fm.bobber.position.y=fm.ring.position.y+.28+Math.sin(now*.006)*.12;
  }
- 
+
+ for(const a of animals)if(!a.hunted){
+  const dx=a.x-state.x,dz=a.z-state.z;
+  const distToPlayer=Math.hypot(dx,dz);
+  if(distToPlayer<18){
+   a.fleeing=true;
+   const len=Math.max(.001,distToPlayer);
+   const fleeSpeed=moving?7.2:4.5;
+   a.vx=(dx/len)*fleeSpeed;
+   a.vz=(dz/len)*fleeSpeed;
+   a.x=clamp(a.x+a.vx*dt,-HALF+40,HALF-40);
+   a.z=clamp(a.z+a.vz*dt,-HALF+40,HALF-40);
+   a.group.rotation.y=Math.atan2(a.vx,a.vz)+Math.PI;
+  }else{
+   a.fleeing=false;
+   a.phase+=dt*.65;
+   a.x=a.homeX+Math.sin(a.phase)*6;
+   a.z=a.homeZ+Math.cos(a.phase*.8)*6;
+   a.group.rotation.y=Math.sin(a.phase)*.35;
+  }
+  a.group.position.set(a.x,getGroundY(a.x,a.z),a.z);
+ }
+
  const nearWarmFire=Array.from(server.structures.values()).some(o=>o.type==='campfire'&&Math.hypot(o.x-state.x,o.z-state.z)<6.5);
  if(nearWarmFire)state.needs.warmth=clamp(state.needs.warmth+dt*3.5,0,100);
- 
- for(const o of server.structures.values()){
-  // Find visual group (simplified lookup)
-  // In a full engine, structures would map directly to their visual group
+
+ for(const[id,g]of structureVisuals.entries()){
+  if(g.userData.flame){
+   const flick=.9+Math.sin(now*.018+id)*0.16;
+   g.userData.flame.scale.set(1,flick,1);
+   if(g.userData.light)g.userData.light.intensity=2.8+Math.sin(now*.014+id)*0.6;
+  }
  }
- 
- updateSky(dt,now);
+
+ updateSky(dt);
+ updateRain(dt,playerRig.position.x,playerRig.position.y,playerRig.position.z,weather==='Rain');
  animateWater(now*.001);
  updateNeeds(dt,moving&&!vehicle);
- 
- $('zone').textContent=getZone(state.x,state.z,ground);
+
+ $('zone').textContent=getZoneByCoords(state.x,state.z,ground,state.island);
  $('coords').textContent=`X: ${Math.round(state.x)}m | Z: ${Math.round(state.z)}m | Alt: ${Math.round(ground)}m`;
  $('speed').textContent=`${state.travelMode==='car'?'🚗 Car':state.travelMode==='bike'?'🏍 Bike':'🚶 Foot'} · ${Math.round(Math.abs(speed)*3.6)} km/h`;
- 
- const near=nearestResource(),prey=nearestAnimal();
- $('nearby').textContent=near?`Nearby: ${near.type} · tap Interact`:(prey?'Nearby: deer · tap Interact to hunt':'Explore · gather resources');
- 
+
+ const near=nearestResource(),prey=nearestAnimal(),fish=nearestFishingSpot(),struct=nearestStructure();
+ $('nearby').textContent=near?`Nearby: ${near.type} · tap Interact`
+  :(prey?`Nearby: deer (${prey.fleeing?'fleeing!':'calm'}) · Interact to hunt`
+  :(fish?'Nearby: fishing spot · tap Interact to fish'
+  :(struct&&struct.type==='shelter'?'Nearby: shelter · Interact to sleep':'Explore · gather resources')));
+
  autoSaveTimer+=dt;
  if(autoSaveTimer>90){
   autoSaveTimer=0;
-  try{localStorage.setItem('edgeOfEmberSaveV2',JSON.stringify(buildSavePayload()))}catch(e){}
+  saveGame(true);
  }
- 
+
  renderer.render(scene,camera);
 }
 
@@ -841,8 +1448,11 @@ addEventListener('resize',()=>{
  renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.6:1));
 });
 
-if(loadedSave) toast('Saved journey restored');
-const initState = server.getState(CLIENT_ID);
+if(loadResult==='v4')toast('Saved journey restored (v4)');
+else if(loadResult==='backup')toast('Primary save recovered from backup');
+else if(loadResult==='migrated')toast('Legacy save migrated to v4');
+
+const initState=server.getState(CLIENT_ID);
 Object.keys(initState.needs).forEach(updateMeter);
 frame(performance.now());
 </script>
