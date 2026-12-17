@@ -4,50 +4,77 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#07131d">
-<title>Edge of Ember — Final Build</title>
+<title>Edge of Ember — Survival HUD</title>
 <style>
-:root{--glass:rgba(7,17,26,.85);--line:rgba(255,255,255,.16);--gold:#fb923c;--blue:#38bdf8;--green:#22c55e}
+:root{--glass:rgba(8,18,28,.82);--line:rgba(255,255,255,.16);--gold:#fb923c;--blue:#38bdf8;--green:#22c55e}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07131d;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;touch-action:none;color:#f8fafc}
 canvas{display:block}
 button,select{font:inherit}
-button{border:1px solid #ffffff24;background:#075985;color:#fff;border-radius:10px;padding:8px 10px;font-size:11px;font-weight:750;cursor:pointer;transition:all .1s}
-button:active{transform:scale(.96)}
-button.secondary{background:#263746}
+button{border:1px solid #ffffff26;background:#0c4a6ed9;color:#fff;border-radius:10px;padding:7px 9px;font-size:11px;font-weight:750;cursor:pointer;transition:transform .08s,background .15s}
+button:active{transform:scale(.95)}
+button.secondary{background:#243544}
 button.warn{background:#9a3412}
+button.active-stance{background:#0f766e;border-color:#5eead4aa}
+button.active-auto{background:#7c2d12;border-color:#fdba74aa}
 button:disabled{opacity:.4;cursor:not-allowed}
-#hud{position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:7px;pointer-events:none}
-.panel{pointer-events:auto;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:13px;padding:8px 10px;box-shadow:0 5px 24px #0003}
-#left-panel{max-width:48vw;min-width:150px;font-size:10px;line-height:1.45}
-#zone{font-size:14px;font-weight:850;color:#fdba74;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#coords,#speed{white-space:nowrap;color:#dbeafe}
-#right-panel{width:min(194px,46vw);display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#right-panel select,#right-panel button{min-width:0;width:100%;font-size:10px;padding:7px 5px}
-#right-panel select{grid-column:1/-1;background:#172b39;color:white;border:1px solid var(--line);border-radius:9px}
-#server-status{grid-column:1/-1;text-align:right;color:#22c55e;font-size:9px;min-height:12px;display:flex;align-items:center;justify-content:flex-end;gap:4px}
-#server-status::before{content:'';width:6px;height:6px;border-radius:50%;background:#22c55e;display:inline-block}
-#vitals{position:fixed;z-index:5;top:92px;left:10px;width:148px;padding:8px 9px;background:#07111ab9;border:1px solid #ffffff20;border-radius:11px;font-size:9px;pointer-events:none}
-.vrow{display:flex;justify-content:space-between}
-.meter{height:6px;border-radius:9px;background:#ffffff26;overflow:hidden;margin:2px 0 4px}
+
+/* Top-Left Zone + Vitals */
+#top-left{position:fixed;z-index:6;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;width:168px;max-width:44vw;pointer-events:none}
+.panel{pointer-events:auto;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:12px;padding:7px 9px;box-shadow:0 6px 22px #0005}
+#zone{font-size:12.5px;font-weight:850;color:#fdba74;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#coords,#speed,#nearby{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;line-height:1.38;color:#e2e8f0}
+#nearby{color:#94a3b8}
+
+#vitals{pointer-events:none;padding:7px 9px;font-size:8.5px}
+.vrow{display:flex;justify-content:space-between;align-items:center}
+.meter{height:5px;border-radius:9px;background:#ffffff22;overflow:hidden;margin:2px 0 4px}
+.meter:last-child{margin-bottom:0}
 .meter span{display:block;height:100%;width:100%;background:var(--green);transition:width .15s}
-#radar-panel{position:fixed;z-index:5;left:10px;bottom:146px;width:120px;padding:6px;background:#07111ac8;backdrop-filter:blur(10px);border:1px solid #ffffff22;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:auto;box-shadow:0 4px 18px #0005}
-#radar{width:88px;height:88px;border-radius:50%;display:block;cursor:crosshair}
-#radar-readout{font-size:9px;line-height:1.25;color:#e2e8f0;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Top Center Weather/Time Pill */
+#weather{position:fixed;z-index:6;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:5px 11px;border-radius:20px;background:var(--glass);backdrop-filter:blur(10px);color:#fff;font-size:10px;font-weight:700;pointer-events:auto;cursor:pointer;white-space:nowrap;border:1px solid var(--line);box-shadow:0 4px 14px #0005}
+
+/* Top-Right Radar + Compact Menu Grid */
+#top-right{position:fixed;z-index:6;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:6px;width:min(192px,46vw);pointer-events:none}
+#radar-card{pointer-events:auto;width:100%;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;padding:7px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 6px 22px #0006}
+#radar{width:86px;height:86px;border-radius:50%;display:block;cursor:crosshair;background:#071522;border:1px solid #38bdf844}
+#radar-readout{font-size:8.8px;line-height:1.25;color:#e2e8f0;text-align:center;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #radar-actions{display:flex;gap:4px;width:100%}
 #radar-actions button{flex:1;padding:3px 4px;font-size:8px;border-radius:6px;background:#172b39}
-#radar-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:8px;color:#94a3b8}
+#radar-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:7.8px;color:#94a3b8}
 #radar-legend span{display:inline-flex;align-items:center;gap:3px}
 #radar-legend i{width:6px;height:6px;border-radius:50%;display:inline-block}
-#weather{position:fixed;z-index:4;top:10px;left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:20px;background:#07131d99;color:white;font-size:10px;pointer-events:auto;cursor:pointer;white-space:nowrap;border:1px solid #ffffff1c}
-#joy{position:fixed;z-index:6;left:max(18px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:118px;height:118px;border:2px solid #ffffff75;border-radius:50%;background:#ffffff1c}
-#stick{position:absolute;width:42px;height:42px;left:36px;top:36px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 12px #0005;pointer-events:none}
-#actions{position:fixed;z-index:6;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;align-items:flex-end}
-.action-btn{min-width:76px;min-height:42px;background:#0c4a6eeb;border-radius:14px;font-size:11px;box-shadow:0 3px 12px #0004}
-#interact{background:#9a3412;min-width:94px}
-#hint{position:fixed;z-index:4;right:12px;bottom:10px;color:#fff;background:#0008;padding:5px 8px;border-radius:8px;font-size:9px;pointer-events:none}
-#toast{position:fixed;z-index:20;left:50%;top:22%;transform:translate(-50%,-50%);background:#07131de8;border:1px solid #ffffff35;border-radius:12px;padding:10px 14px;font-size:12px;max-width:85vw;text-align:center;display:none;pointer-events:none}
-#panel-screen{position:fixed;z-index:15;inset:0;background:#020810b8;display:none;align-items:center;justify-content:center;padding:14px}
-#panel-card{width:min(540px,96vw);max-height:84vh;overflow:auto;background:#101f2c;border:1px solid #ffffff28;border-radius:17px;padding:15px;box-shadow:0 20px 70px #0008}
+
+#menu-toggle{pointer-events:auto;padding:5px 9px;font-size:10px;border-radius:10px;background:#172b39e6}
+#right-panel{pointer-events:auto;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#right-panel select,#right-panel button{min-width:0;width:100%;font-size:9.5px;padding:5px 4px;border-radius:8px}
+#right-panel select{grid-column:1/-1;background:#172b39;color:#fff;border:1px solid var(--line)}
+#server-status{grid-column:1/-1;text-align:right;color:#22c55e;font-size:8.5px;display:flex;align-items:center;justify-content:flex-end;gap:4px}
+#server-status::before{content:'';width:5px;height:5px;border-radius:50%;background:#22c55e;display:inline-block}
+
+/* Bottom-Left Joystick */
+#joy{position:fixed;z-index:7;left:max(14px,env(safe-area-inset-left));bottom:max(44px,env(safe-area-inset-bottom));width:112px;height:112px;border:2px solid #ffffff75;border-radius:50%;background:#ffffff1a;backdrop-filter:blur(4px)}
+#stick{position:absolute;width:40px;height:40px;left:34px;top:34px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 12px #0006;pointer-events:none}
+
+/* Bottom-Right Survival Action Cluster */
+#actions{position:fixed;z-index:7;right:max(12px,env(safe-area-inset-right));bottom:max(48px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.action-row{display:flex;gap:6px;align-items:center}
+.action-btn{min-width:66px;min-height:36px;background:#0c4a6ee8;border-radius:13px;font-size:10.5px;box-shadow:0 3px 12px #0006}
+#interact{background:#b45309;min-width:84px;min-height:42px;font-size:11px;border-radius:15px}
+#sneak{background:#334155e8}
+
+/* Bottom Quick-Use Hotbar */
+#hotbar{position:fixed;z-index:7;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:5px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:4px 6px;box-shadow:0 4px 16px #0006}
+.slot{min-width:52px;padding:4px 6px;border-radius:8px;background:#172b39e6;border:1px solid #ffffff1f;display:flex;flex-direction:column;align-items:center;line-height:1.15;font-size:9px}
+.slot b{font-size:9.5px;color:#f8fafc}
+.slot small{font-size:8px;color:#94a3b8}
+
+#hint{position:fixed;z-index:4;left:50%;bottom:max(4px,env(safe-area-inset-bottom));transform:translateX(-50%);color:#cbd5e1;background:#0009;padding:2px 8px;border-radius:7px;font-size:8.2px;pointer-events:none;max-width:94vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#toast{position:fixed;z-index:20;left:50%;top:22%;transform:translate(-50%,-50%);background:#07131df0;border:1px solid #ffffff35;border-radius:12px;padding:9px 14px;font-size:11.5px;max-width:85vw;text-align:center;display:none;pointer-events:none}
+#panel-screen{position:fixed;z-index:15;inset:0;background:#020810bc;display:none;align-items:center;justify-content:center;padding:14px}
+#panel-card{width:min(540px,96vw);max-height:84vh;overflow:auto;background:#101f2c;border:1px solid #ffffff28;border-radius:17px;padding:15px;box-shadow:0 20px 70px #0009}
 #panel-card h2{margin:0 0 10px;font-size:18px;color:#fdba74;display:flex;justify-content:space-between;align-items:center}
 #panel-content{font-size:12px;line-height:1.55;color:#e2e8f0}
 .grid-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0}
@@ -60,7 +87,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .tabs button.active{background:#0284c7}
 #panel-footer{display:flex;gap:8px;margin-top:12px}
 #panel-footer button{flex:1}
-#error{display:none;position:fixed;z-index:30;bottom:150px;left:10px;right:10px;padding:9px;background:#991b1b;color:#fff;border-radius:9px;font-size:10px;word-break:break-word}
+#error{display:none;position:fixed;z-index:30;top:54%;left:12px;right:12px;padding:10px;background:#991b1be8;border:1px solid #fca5a566;color:#fff;border-radius:10px;font-size:11px;word-break:break-word;box-shadow:0 8px 24px #0009}
 #crosshair{position:fixed;z-index:3;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#fff9;box-shadow:0 0 3px #000;pointer-events:none}
 .mission-item{background:#ffffff08;border-left:3px solid var(--gold);padding:8px;margin-bottom:6px;border-radius:0 8px 8px 0}
 .mission-item.completed{border-left-color:var(--green);opacity:.78}
@@ -70,21 +97,74 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .mission-item.clue h4{color:#7dd3fc}
 .mission-item p{margin:0;font-size:11px;color:#cbd5e1}
 .save-meta{font-size:10px;color:#94a3b8;margin-top:8px;padding:8px;background:#07131d80;border-radius:9px;border:1px solid #ffffff14}
-@media(min-width:850px){#joy{display:none}#radar-panel{bottom:18px;left:14px}#actions{right:18px;bottom:18px}#hint{font-size:10px}}
-@media(orientation:portrait) and (max-width:700px){#weather{top:116px}#vitals{top:105px}#radar-panel{bottom:144px;left:10px}#hint{max-width:48vw;text-align:right}#actions{bottom:15px}}
+
+/* Landscape / Compact Height tuning */
+@media(max-height:520px){
+ #top-left{width:154px;gap:4px}
+ #vitals{padding:5px 8px}
+ .meter{margin:1px 0 2px;height:4px}
+ #top-right{width:176px;gap:4px}
+ #radar{width:64px;height:64px}
+ #right-panel button,#right-panel select{padding:4px;font-size:9px}
+ #weather{top:6px;font-size:9px;padding:4px 9px}
+ #joy{width:96px;height:96px;bottom:38px}
+ #stick{width:34px;height:34px;left:29px;top:29px}
+ #actions{bottom:42px;right:10px;gap:4px}
+ .action-btn{min-height:32px;font-size:9.5px}
+ #hotbar{bottom:20px}
+ .slot{min-width:46px;padding:3px 5px}
+}
+
+/* Portrait phone tuning */
+@media(orientation:portrait) and (max-width:700px){
+ #weather{top:auto;bottom:158px;left:50%;transform:translateX(-50%)}
+ #top-left{width:146px}
+ #top-right{width:148px}
+ #radar{width:74px;height:74px}
+ #joy{bottom:54px}
+ #actions{bottom:54px;right:10px}
+ #hotbar{bottom:26px}
+}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
 </script>
 </head>
 <body>
-<div id="hud">
+<div id="top-left">
  <div id="left-panel" class="panel">
   <div id="zone">South Cove — Spawn</div>
   <div id="coords">X: 0m | Z: 930m | Alt: 4m</div>
   <div id="speed">🚶 On Foot · 0 km/h</div>
   <div id="nearby">Explore the island</div>
  </div>
+ <div id="vitals" class="panel">
+  <div class="vrow"><b>HEALTH</b><b id="health-v">100</b></div><div class="meter"><span id="health-bar"></span></div>
+  <div class="vrow"><b>STAMINA</b><b id="stamina-v">100</b></div><div class="meter"><span id="stamina-bar" style="background:#38bdf8"></span></div>
+  <div class="vrow"><b>ENERGY</b><b id="energy-v">100</b></div><div class="meter"><span id="energy-bar" style="background:#a78bfa"></span></div>
+  <div class="vrow"><b>HUNGER</b><b id="hunger-v">100</b></div><div class="meter"><span id="hunger-bar" style="background:#f59e0b"></span></div>
+  <div class="vrow"><b>THIRST</b><b id="thirst-v">100</b></div><div class="meter"><span id="thirst-bar" style="background:#06b6d4"></span></div>
+  <div class="vrow"><b>WARMTH</b><b id="warmth-v">100</b></div><div class="meter"><span id="warmth-bar" style="background:#fb923c"></span></div>
+ </div>
+</div>
+
+<button id="weather" title="Tap to toggle Clear / Rain">☀️ Clear · Day</button>
+
+<div id="top-right">
+ <div id="radar-card" title="Tap radar to set waypoint">
+  <canvas id="radar" width="172" height="172"></canvas>
+  <div id="radar-readout">🧭 Scanning...</div>
+  <div id="radar-actions">
+   <button id="radar-range" type="button">450m</button>
+   <button id="radar-clear-pin" type="button">Clr Pin</button>
+  </div>
+  <div id="radar-legend">
+   <span><i style="background:#38bdf8"></i>Landmark</span>
+   <span><i style="background:#22c55e"></i>Base</span>
+   <span><i style="background:#facc15"></i>Pin</span>
+  </div>
+ </div>
+ <button id="menu-toggle" type="button">☰ Controls</button>
  <div id="right-panel" class="panel">
   <button id="mode">🚶 Foot</button><button id="character">🧑 Kenney</button>
   <button id="inventory">🎒 Inventory</button><button id="crafting">🛠 Craft</button>
@@ -92,6 +172,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <button id="lights">💡 Auto</button><button id="zoom">🔍 Wide</button>
   <button id="time-step">⏰ +3h</button><button id="save">💾 Save</button>
   <button id="quality">⚙ High</button><button id="landscape">↻ Landscape</button>
+  <button id="auto-assist" style="grid-column:1/-1">⚡ Auto: Off</button>
   <select id="teleport">
    <option value="">📍 Landmark teleport</option>
    <option value="0,930">Beached Trawler · South</option>
@@ -103,36 +184,31 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <div id="server-status">Server: Local Sim · Procedural 3D</div>
  </div>
 </div>
-<button id="weather" title="Tap to toggle Clear / Rain">☀️ Clear · Day</button>
-<div id="vitals">
- <div class="vrow"><b>HEALTH</b><b id="health-v">100</b></div><div class="meter"><span id="health-bar"></span></div>
- <div class="vrow"><b>STAMINA</b><b id="stamina-v">100</b></div><div class="meter"><span id="stamina-bar" style="background:#38bdf8"></span></div>
- <div class="vrow"><b>ENERGY</b><b id="energy-v">100</b></div><div class="meter"><span id="energy-bar" style="background:#a78bfa"></span></div>
- <div class="vrow"><b>HUNGER</b><b id="hunger-v">100</b></div><div class="meter"><span id="hunger-bar" style="background:#f59e0b"></span></div>
- <div class="vrow"><b>THIRST</b><b id="thirst-v">100</b></div><div class="meter"><span id="thirst-bar" style="background:#06b6d4"></span></div>
- <div class="vrow"><b>WARMTH</b><b id="warmth-v">100</b></div><div class="meter"><span id="warmth-bar" style="background:#fb923c"></span></div>
-</div>
-<div id="radar-panel" title="Tap radar to set waypoint">
- <canvas id="radar" width="176" height="176"></canvas>
- <div id="radar-readout">🧭 Scanning...</div>
- <div id="radar-actions">
-  <button id="radar-range" type="button">450m</button>
-  <button id="radar-clear-pin" type="button">Clr Pin</button>
- </div>
- <div id="radar-legend">
-  <span><i style="background:#38bdf8"></i>Landmark</span>
-  <span><i style="background:#22c55e"></i>Base</span>
-  <span><i style="background:#facc15"></i>Pin</span>
- </div>
-</div>
+
 <div id="joy"><div id="stick"></div></div>
+
 <div id="actions">
- <button id="interact" class="action-btn">✋ Interact</button>
- <button id="eat" class="action-btn">🍓 Eat</button>
- <button id="drink" class="action-btn">💧 Drink</button>
- <button id="jump" class="action-btn">⬆ Jump</button>
+ <div class="action-row">
+  <button id="sneak" class="action-btn">🧍 Stand</button>
+  <button id="interact" class="action-btn">✋ Interact</button>
+ </div>
+ <div class="action-row">
+  <button id="eat" class="action-btn">🍓 Eat</button>
+  <button id="drink" class="action-btn">💧 Drink</button>
+ </div>
+ <div class="action-row">
+  <button id="jump" class="action-btn">⬆ Jump</button>
+ </div>
 </div>
-<div id="hint">WASD / arrows · Drag to look · E interact · V cam zoom · T +3h · Space jump</div>
+
+<div id="hotbar">
+ <button class="slot" id="slot-food" type="button"><b>🍓 Food</b><small id="slot-food-cnt">0</small></button>
+ <button class="slot" id="slot-water" type="button"><b>💧 Water</b><small id="slot-water-cnt">0</small></button>
+ <button class="slot" id="slot-fire" type="button"><b>🔥 Fire</b><small id="slot-fire-cnt">0</small></button>
+ <button class="slot" id="slot-shelter" type="button"><b>🏕 Tent</b><small id="slot-shelter-cnt">0</small></button>
+</div>
+
+<div id="hint">WASD / arrows · Drag look · E interact · X sneak · G auto · 1-4 hotbar · Space jump</div>
 <div id="crosshair"></div><div id="toast"></div><div id="error"></div>
 <div id="panel-screen"><div id="panel-card"><h2 id="panel-title">Panel</h2><div id="panel-content"></div><div id="panel-footer"><button id="panel-close" class="secondary">Close</button></div></div></div>
 
@@ -422,11 +498,14 @@ server.initPlayer(CLIENT_ID,{});
 
 const scene=new THREE.Scene(),skyDay=new THREE.Color(0x8bc9e7),skyNight=new THREE.Color(0x071426);
 scene.background=skyDay.clone();scene.fog=new THREE.FogExp2(0x8bc9e7,.00072);
-const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.25,2200);
+const camera=new THREE.PerspectiveCamera(66,Math.max(1,innerWidth)/Math.max(1,innerHeight),.25,2200);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.domElement.style.position='fixed';renderer.domElement.style.inset='0';renderer.domElement.style.zIndex='1';
+document.body.appendChild(renderer.domElement);
+
 scene.add(new THREE.HemisphereLight(0xdbeafe,0x405b37,1.12));
 const sun=new THREE.DirectionalLight(0xfff1d8,2.1);sun.position.set(-350,850,420);sun.castShadow=true;
 sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-850;sun.shadow.camera.right=850;sun.shadow.camera.top=850;sun.shadow.camera.bottom=-850;sun.shadow.bias=-.00018;scene.add(sun);
@@ -683,6 +762,35 @@ function syncModels(){
 }
 syncModels();
 
+let controlsOpen=true;
+$('menu-toggle').onclick=()=>{
+ controlsOpen=!controlsOpen;
+ $('right-panel').style.display=controlsOpen?'grid':'none';
+ $('menu-toggle').textContent=controlsOpen?'☰ Controls':'☰ Show Menu';
+};
+
+let sneaking=false;
+function toggleSneak(){
+ const state=server.getState(CLIENT_ID);
+ if(state.travelMode!=='foot'){toast('Exit vehicle to sneak');return}
+ sneaking=!sneaking;
+ $('sneak').textContent=sneaking?'🦆 Sneak':'🧍 Stand';
+ $('sneak').classList.toggle('active-stance',sneaking);
+ toast(sneaking?'Sneaking — quieter near wildlife':'Standing normal stance');
+}
+$('sneak').onclick=toggleSneak;
+
+// Auto-Assist toggle ('off' | 'gather' | 'hunt')
+let autoMode='off',autoActionTimer=0;
+function cycleAutoMode(){
+ autoMode=autoMode==='off'?'gather':autoMode==='gather'?'hunt':'off';
+ const btn=$('auto-assist');
+ btn.textContent=autoMode==='off'?'⚡ Auto: Off':autoMode==='gather'?'⚡ Auto: Gather':'⚡ Auto: Hunt';
+ btn.classList.toggle('active-auto',autoMode!=='off');
+ toast(autoMode==='off'?'Auto-assist off':autoMode==='gather'?'Auto-gathering nearby resources':'Auto-hunting nearby deer');
+}
+$('auto-assist').onclick=cycleAutoMode;
+
 let lightMode='auto',headlightsActive=false;
 function updateHeadlights(isDarkOrRain){
  const state=server.getState(CLIENT_ID);
@@ -715,12 +823,12 @@ function toggleCamZoom(){
 }
 $('zoom').onclick=toggleCamZoom;
 
-// Compact Radar + Clickable Waypoint Pin
+// Circular Radar + Clickable Waypoint Pin
 const radarCanvas=$('radar');
 const radarCtx=radarCanvas.getContext('2d');
 const radarRanges=[220,450,800];
 let radarRangeIdx=1;
-let waypoint=null; // {x, z}
+let waypoint=null;
 
 const pinMarker=new THREE.Mesh(
  new THREE.OctahedronGeometry(1.6,0),
@@ -761,6 +869,7 @@ $('radar-clear-pin').onclick=e=>{
 radarCanvas.addEventListener('click',e=>{
  e.stopPropagation();
  const rect=radarCanvas.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
  const nx=((e.clientX-rect.left)/rect.width)*2-1;
  const ny=((e.clientY-rect.top)/rect.height)*2-1;
  const rNorm=Math.hypot(nx,ny);
@@ -784,6 +893,7 @@ function bearingLabel(dx,dz){
 }
 
 function updateRadar(px,pz,headingYaw,now){
+ if(!radarCtx)return;
  const w=radarCanvas.width,h=radarCanvas.height,cx=w/2,cy=h/2,r=cx-8;
  const range=radarRanges[radarRangeIdx];
  radarCtx.clearRect(0,0,w,h);
@@ -791,30 +901,30 @@ function updateRadar(px,pz,headingYaw,now){
  radarCtx.save();
  radarCtx.beginPath();
  radarCtx.arc(cx,cy,r,0,Math.PI*2);
- radarCtx.fillStyle='rgba(8,22,36,0.92)';
+ radarCtx.fillStyle='rgba(7,21,34,0.96)';
  radarCtx.fill();
  radarCtx.lineWidth=2;
- radarCtx.strokeStyle='rgba(125,211,252,0.35)';
+ radarCtx.strokeStyle='rgba(125,211,252,0.42)';
  radarCtx.stroke();
 
  radarCtx.beginPath();
  radarCtx.arc(cx,cy,r*.5,0,Math.PI*2);
  radarCtx.lineWidth=1;
- radarCtx.strokeStyle='rgba(255,255,255,0.12)';
+ radarCtx.strokeStyle='rgba(255,255,255,0.14)';
  radarCtx.stroke();
 
  radarCtx.beginPath();
  radarCtx.moveTo(cx,cy);
  radarCtx.arc(cx,cy,r,-Math.PI/2-.42,-Math.PI/2+.42);
  radarCtx.closePath();
- radarCtx.fillStyle='rgba(56,189,248,0.14)';
+ radarCtx.fillStyle='rgba(56,189,248,0.16)';
  radarCtx.fill();
 
  const northAngle=-Math.PI/2+headingYaw;
- const nx=cx+Math.cos(northAngle)*(r-11);
- const ny=cy+Math.sin(northAngle)*(r-11);
+ const nx=cx+Math.cos(northAngle)*(r-12);
+ const ny=cy+Math.sin(northAngle)*(r-12);
  radarCtx.fillStyle='#fca5a5';
- radarCtx.font='bold 16px system-ui,sans-serif';
+ radarCtx.font='bold 15px system-ui,sans-serif';
  radarCtx.textAlign='center';
  radarCtx.textBaseline='middle';
  radarCtx.fillText('N',nx,ny);
@@ -837,9 +947,12 @@ function updateRadar(px,pz,headingYaw,now){
  for(const b of blips){
   const dx=b.x-px,dz=b.z-pz;
   const dist=Math.hypot(dx,dz);
-  if(b.kind==='pin'||dist<closestDist){
-   if(b.kind==='pin'){closest={...b,dx,dz,dist};closestDist=0}
-   else if(!waypoint||closest?.kind!=='pin'){closestDist=dist;closest={...b,dx,dz,dist}}
+  if(b.kind==='pin'){
+   closest={label:b.label,x:b.x,z:b.z,color:b.color,kind:b.kind,dx,dz,dist};
+   closestDist=0;
+  }else if(dist<closestDist&&(!closest||closest.kind!=='pin')){
+   closestDist=dist;
+   closest={label:b.label,x:b.x,z:b.z,color:b.color,kind:b.kind,dx,dz,dist};
   }
 
   const worldAng=Math.atan2(dx,-dz);
@@ -863,7 +976,7 @@ function updateRadar(px,pz,headingYaw,now){
    radarCtx.beginPath();
    radarCtx.arc(ex,ey,3,0,Math.PI*2);
    radarCtx.fillStyle=b.color;
-   radarCtx.globalAlpha=0.75;
+   radarCtx.globalAlpha=0.78;
    radarCtx.fill();
    radarCtx.globalAlpha=1;
   }
@@ -890,12 +1003,14 @@ function animatePlayerRig(dt,currentSpeed,isMoving,travelMode,activeChar){
  if(travelMode==='foot'){
   const activeRig=models[activeChar]||models.kenney;
   const ud=activeRig.userData;
+  const crouchScale=sneaking?.82:1;
+  activeRig.scale.y+=(crouchScale-activeRig.scale.y)*Math.min(1,12*dt);
   if(isMoving){
-   ud.stride+=dt*Math.max(5,Math.abs(currentSpeed)*1.9);
-   const swing=Math.sin(ud.stride)*.68;
+   ud.stride+=dt*Math.max(4,Math.abs(currentSpeed)*(sneaking?1.4:1.9));
+   const swing=Math.sin(ud.stride)*(sneaking?.42:.68);
    ud.leftLeg.rotation.x=swing;ud.rightLeg.rotation.x=-swing;
    ud.leftArm.rotation.x=-swing*.75;ud.rightArm.rotation.x=swing*.75;
-   activeRig.position.y=Math.abs(Math.cos(ud.stride))*.06;
+   activeRig.position.y=Math.abs(Math.cos(ud.stride))*(sneaking?.03:.06);
   }else{
    ud.stride+=dt*2.2;
    ud.leftLeg.rotation.x*=.82;ud.rightLeg.rotation.x*=.82;
@@ -904,6 +1019,7 @@ function animatePlayerRig(dt,currentSpeed,isMoving,travelMode,activeChar){
   }
  }else if(travelMode==='bike'||travelMode==='car'){
   const vRig=models[travelMode];
+  vRig.scale.y=1;
   const ud=vRig.userData;
   ud.spin-=currentSpeed*dt*2.4;
   for(const w of ud.wheels)w.rotation.x=ud.spin;
@@ -913,6 +1029,7 @@ function animatePlayerRig(dt,currentSpeed,isMoving,travelMode,activeChar){
 $('mode').onclick=()=>{
  const state=server.getState(CLIENT_ID);
  state.travelMode=state.travelMode==='foot'?'bike':state.travelMode==='bike'?'car':'foot';
+ if(state.travelMode!=='foot'&&sneaking){sneaking=false;$('sneak').textContent='🧍 Stand';$('sneak').classList.remove('active-stance')}
  $('mode').textContent=state.travelMode==='foot'?'🚶 Foot':state.travelMode==='bike'?'🏍 Bike':'🚗 Car';
  syncModels();
 };
@@ -958,17 +1075,27 @@ function updateMeter(k){
  if(bar)bar.style.width=v+'%';
 }
 
+function updateHotbar(){
+ const state=server.getState(CLIENT_ID);
+ const foodTotal=(state.inventory.meat||0)+(state.inventory.fish||0)+(state.inventory.berry||0);
+ $('slot-food-cnt').textContent=foodTotal;
+ $('slot-water-cnt').textContent=state.inventory.water||0;
+ $('slot-fire-cnt').textContent=state.crafted.campfire||0;
+ $('slot-shelter-cnt').textContent=state.crafted.shelter||0;
+}
+
 function updateNeeds(dt,moving){
  const state=server.getState(CLIENT_ID);
  state.needs.hunger=clamp(state.needs.hunger-dt*.025,0,100);
  state.needs.thirst=clamp(state.needs.thirst-dt*.043,0,100);
- state.needs.energy=clamp(state.needs.energy-dt*(moving?.09:.02),0,100);
- const stamDrain=state.needs.energy<20?3.4:2.2;
+ state.needs.energy=clamp(state.needs.energy-dt*(moving?(sneaking?.05:.09):.02),0,100);
+ const stamDrain=sneaking?1.1:(state.needs.energy<20?3.4:2.2);
  state.needs.stamina=moving?clamp(state.needs.stamina-dt*stamDrain,0,100):clamp(state.needs.stamina+dt*(state.needs.energy<20?2:4),0,100);
  state.needs.warmth=clamp(state.needs.warmth-dt*(weather==='Rain'?.13:.035),0,100);
  if(state.needs.hunger<=0||state.needs.thirst<=0||state.needs.warmth<8)state.needs.health=clamp(state.needs.health-dt*.55,0,100);
  if(state.needs.hunger>65&&state.needs.thirst>65&&state.needs.warmth>25&&state.needs.energy>20)state.needs.health=clamp(state.needs.health+dt*.08,0,100);
  Object.keys(state.needs).forEach(updateMeter);
+ updateHotbar();
 }
 
 const structureVisuals=new Map();
@@ -1061,6 +1188,7 @@ function applySaveData(raw){
  $('mode').textContent=state.travelMode==='foot'?'🚶 Foot':state.travelMode==='bike'?'🏍 Bike':'🚗 Car';
  $('character').textContent=state.activeCharacter==='kenney'?'🧑 Kenney':'🧔 BMan';
  Object.keys(state.needs).forEach(updateMeter);
+ updateHotbar();
  return true;
 }
 
@@ -1099,7 +1227,7 @@ function inventoryHTML(){
   rawFish:'Raw fish (cook at campfire)',fish:'Cooked fish (+38 hunger, +10 energy)'
  };
  const label={rawMeat:'Raw Meat',rawFish:'Raw Fish'};
- return `<div class="grid-items">${Object.entries(state.inventory).map(([k,v])=>`<div class="item"><b>${label[k]||k[0].toUpperCase()+k.slice(1)}: ${v}</b><small>${desc[k]||''}</small></div>`).join('')}</div><p>Fish at shoreline bobber rings, hunt deer calmly before they flee, and cook raw food at a campfire.</p>`;
+ return `<div class="grid-items">${Object.entries(state.inventory).map(([k,v])=>`<div class="item"><b>${label[k]||k[0].toUpperCase()+k.slice(1)}: ${v}</b><small>${desc[k]||''}</small></div>`).join('')}</div><p>Fish at shoreline bobber rings, sneak up on deer before they bolt, and cook raw food at a campfire.</p>`;
 }
 $('inventory').onclick=()=>openPanel('🎒 Inventory',inventoryHTML());
 
@@ -1121,6 +1249,17 @@ $('build').onclick=()=>{
  const state=server.getState(CLIENT_ID);
  openPanel('🏕 Build',`<p>Build at your current location. Craft the required item first.</p><div class="grid-items">${recipes.filter(r=>['campfire','shelter','storage','workbench'].includes(r.make)).map(r=>`<div class="item"><b>${r.name}</b><small>Cost: ${Object.entries(r.cost).map(([k,v])=>v+' '+k).join(', ')}</small><button data-build="${r.make}" ${(state.crafted[r.make]||0)>0?'':'disabled'}>Place</button></div>`).join('')}</div>`);
 };
+
+function placeCraftedItem(type){
+ const state=server.getState(CLIENT_ID);
+ const x=state.x-Math.sin(yaw)*4,z=state.z-Math.cos(yaw)*4;
+ const res=server.requestAction(CLIENT_ID,'PLACE',{type,x,z});
+ if(res.error){toast(res.error);return false}
+ placeStructureVisuals(res.structure);
+ updateHotbar();
+ toast(`${type} placed`);
+ return true;
+}
 
 let journalTab='missions';
 function renderJournal(){
@@ -1152,14 +1291,12 @@ $('panel-content').addEventListener('click',e=>{
  if(btn.dataset.craft){
   const res=server.requestAction(CLIENT_ID,'CRAFT',{type:btn.dataset.craft});
   if(res.error){toast(res.error);return}
+  updateHotbar();
   toast(res.msg);$('crafting').click();return;
  }
  if(btn.dataset.build){
-  const state=server.getState(CLIENT_ID);
-  const x=state.x-Math.sin(yaw)*4,z=state.z-Math.cos(yaw)*4;
-  const res=server.requestAction(CLIENT_ID,'PLACE',{type:btn.dataset.build,x,z});
-  if(res.error){toast(res.error);return}
-  placeStructureVisuals(res.structure);toast(`${btn.dataset.build} placed`);closePanel();return;
+  if(placeCraftedItem(btn.dataset.build))closePanel();
+  return;
  }
  if(btn.dataset.sail){
   const res=server.requestAction(CLIENT_ID,'TRAVEL_ISLAND',{destination:btn.dataset.sail});
@@ -1252,25 +1389,31 @@ function interact(){
 
 $('interact').onclick=interact;
 
-$('eat').onclick=()=>{
+function consumeFood(){
  const state=server.getState(CLIENT_ID);
  for(const food of ['meat','fish','berry']){
   const res=server.requestAction(CLIENT_ID,'CONSUME',{item:food});
-  if(res.success){toast(res.msg);Object.keys(state.needs).forEach(updateMeter);return}
+  if(res.success){toast(res.msg);Object.keys(state.needs).forEach(updateMeter);updateHotbar();return}
  }
  toast('No food in inventory');
-};
-
-$('drink').onclick=()=>{
+}
+function consumeWater(){
  const state=server.getState(CLIENT_ID);
  const res=server.requestAction(CLIENT_ID,'CONSUME',{item:'water'});
- if(res.success){toast(res.msg);Object.keys(state.needs).forEach(updateMeter)}
+ if(res.success){toast(res.msg);Object.keys(state.needs).forEach(updateMeter);updateHotbar()}
  else toast('No water in inventory');
-};
+}
+
+$('eat').onclick=consumeFood;
+$('drink').onclick=consumeWater;
+$('slot-food').onclick=consumeFood;
+$('slot-water').onclick=consumeWater;
+$('slot-fire').onclick=()=>placeCraftedItem('campfire');
+$('slot-shelter').onclick=()=>placeCraftedItem('shelter');
 
 let joy={x:0,z:0},joyId=null;const joyZone=$('joy'),stick=$('stick');
 joyZone.addEventListener('touchstart',e=>{e.preventDefault();joyId=e.changedTouches[0].identifier},{passive:false});
-joyZone.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joyId){const r=joyZone.getBoundingClientRect(),dx=clamp(t.clientX-(r.left+59),-39,39),dy=clamp(t.clientY-(r.top+59),-39,39);stick.style.transform=`translate(${dx}px,${dy}px)`;joy={x:dx/39,z:dy/39}}},{passive:false});
+joyZone.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joyId){const r=joyZone.getBoundingClientRect(),dx=clamp(t.clientX-(r.left+r.width/2),-r.width*.32,r.width*.32),dy=clamp(t.clientY-(r.top+r.height/2),-r.height*.32,r.height*.32);stick.style.transform=`translate(${dx}px,${dy}px)`;joy={x:dx/(r.width*.32),z:dy/(r.height*.32)}}},{passive:false});
 function resetJoy(e){for(const t of e.changedTouches)if(t.identifier===joyId){joyId=null;joy={x:0,z:0};stick.style.transform='translate(0,0)'}}joyZone.addEventListener('touchend',resetJoy);joyZone.addEventListener('touchcancel',resetJoy);
 const keys={};
 addEventListener('keydown',e=>{
@@ -1283,12 +1426,18 @@ addEventListener('keydown',e=>{
  if(k==='m')$('missions').click();
  if(k==='v')toggleCamZoom();
  if(k==='t')advanceTimeHours(3);
+ if(k==='x'||e.key==='Control')toggleSneak();
+ if(k==='g')cycleAutoMode();
+ if(k==='1')consumeFood();
+ if(k==='2')consumeWater();
+ if(k==='3')placeCraftedItem('campfire');
+ if(k==='4')placeCraftedItem('shelter');
  if(e.key===' ')jump();
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 function getInput(){let x=joy.x,z=joy.z;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;if(keys.w||keys.arrowup)z-=1;if(keys.s||keys.arrowdown)z+=1;const l=Math.hypot(x,z);return l>1?{x:x/l,z:z/l}:{x,z}}
 let lookId=null,lastLook={x:0,y:0},mouseDown=false;
-addEventListener('touchstart',e=>{for(const t of e.changedTouches)if(t.clientX>innerWidth*.38&&lookId===null){lookId=t.identifier;lastLook={x:t.clientX,y:t.clientY}}},{passive:true});
+addEventListener('touchstart',e=>{for(const t of e.changedTouches)if(t.clientX>innerWidth*.35&&t.clientX<innerWidth*.82&&t.clientY>innerHeight*.25&&lookId===null){lookId=t.identifier;lastLook={x:t.clientX,y:t.clientY}}},{passive:true});
 addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===lookId){const dx=clamp(t.clientX-lastLook.x,-90,90),dy=clamp(t.clientY-lastLook.y,-90,90);camYaw-=dx*.0062;camPitch=clamp(camPitch+dy*.0052,.05,.92);lastLook={x:t.clientX,y:t.clientY}}},{passive:true});
 function endLook(e){for(const t of e.changedTouches)if(t.identifier===lookId)lookId=null}addEventListener('touchend',endLook);addEventListener('touchcancel',endLook);
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){mouseDown=true;lastLook={x:e.clientX,y:e.clientY}}});addEventListener('pointerup',()=>mouseDown=false);
@@ -1297,6 +1446,7 @@ addEventListener('pointermove',e=>{if(mouseDown){camYaw-=(e.clientX-lastLook.x)*
 function jump(){
  const state=server.getState(CLIENT_ID);
  if(onGround&&state.travelMode==='foot'&&state.needs.stamina>8){
+  if(sneaking){sneaking=false;$('sneak').textContent='🧍 Stand';$('sneak').classList.remove('active-stance')}
   jumpVelocity=7.2;onGround=false;state.needs.stamina-=8;state.needs.energy=clamp(state.needs.energy-.8,0,100);
  }
 }
@@ -1323,127 +1473,170 @@ $('landscape').onclick=requestLandscape;
 let previous=performance.now(),autoSaveTimer=0;
 function frame(now){
  requestAnimationFrame(frame);
- const dt=Math.min(.05,(now-previous)/1000);
- previous=now;
- const state=server.getState(CLIENT_ID);
- const move=getInput(),moving=Math.hypot(move.x,move.z)>.08,vehicle=state.travelMode!=='foot';
+ try{
+  const dt=Math.min(.05,(now-previous)/1000);
+  previous=now;
+  const state=server.getState(CLIENT_ID);
+  const manual=getInput(),manualMoving=Math.hypot(manual.x,manual.z)>.08;
+  const panelOpen=$('panel-screen').style.display==='flex';
 
- if(vehicle){
-  const max=state.travelMode==='car'?36.1:27.8,target=-move.z*max;
-  speed+=(target-speed)*Math.min(1,3.5*dt);
-  yaw-=move.x*(state.travelMode==='car'?1.4:1.75)*dt;
-  camYaw+=(yaw-camYaw)*Math.min(1,2.5*dt);
- }else{
-  const angle=Math.atan2(-move.x,-move.z)+camYaw,target=moving?(state.needs.energy<20?4.2:6):0;
-  speed+=(target-speed)*Math.min(1,12*dt);
-  if(moving){let diff=angle-yaw;while(diff< -Math.PI)diff+=Math.PI*2;while(diff>Math.PI)diff-=Math.PI*2;yaw+=diff*Math.min(1,10*dt)}
- }
-
- const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
- playerRig.position.addScaledVector(dir,speed*dt);
-
- if(!onGround){
-  jumpVelocity-=18*dt;playerRig.position.y+=jumpVelocity*dt;
-  if(playerRig.position.y<=getHeight(playerRig.position.x,playerRig.position.z)){
-   playerRig.position.y=getHeight(playerRig.position.x,playerRig.position.z);jumpVelocity=0;onGround=true;
+  let move=manual;
+  if(!manualMoving&&!panelOpen&&autoMode!=='off'&&state.travelMode==='foot'){
+   if(autoMode==='gather'){
+    let targetRes=null,bestD=160;
+    for(const r of resources)if(r.active){const d=Math.hypot(r.x-state.x,r.z-state.z);if(d<bestD){bestD=d;targetRes=r}}
+    if(targetRes){
+     const dx=targetRes.x-state.x,dz=targetRes.z-state.z,dist=Math.hypot(dx,dz);
+     const reach=state.crafted.axe>0&&(targetRes.type==='wood'||targetRes.type==='stone')?9.5:6.8;
+     if(dist>reach){
+      const desiredYaw=Math.atan2(-dx,-dz)-camYaw;
+      move={x:-Math.sin(desiredYaw),z:-Math.cos(desiredYaw)};
+     }else{
+      autoActionTimer+=dt;
+      if(autoActionTimer>.9){autoActionTimer=0;interact()}
+     }
+    }
+   }else if(autoMode==='hunt'){
+    let targetDeer=null,bestD=140;
+    for(const a of animals)if(!a.hunted){const d=Math.hypot(a.x-state.x,a.z-state.z);if(d<bestD){bestD=d;targetDeer=a}}
+    if(targetDeer){
+     const dx=targetDeer.x-state.x,dz=targetDeer.z-state.z,dist=Math.hypot(dx,dz);
+     if(dist>6.2){
+      const desiredYaw=Math.atan2(-dx,-dz)-camYaw;
+      move={x:-Math.sin(desiredYaw),z:-Math.cos(desiredYaw)};
+     }else{
+      autoActionTimer+=dt;
+      if(autoActionTimer>.8){autoActionTimer=0;interact()}
+     }
+    }
+   }
   }
- }
 
- playerRig.position.x=clamp(playerRig.position.x,-HALF+15,HALF-15);
- playerRig.position.z=clamp(playerRig.position.z,-HALF+15,HALF-15);
- const ground=getGroundY(playerRig.position.x,playerRig.position.z);
- if(onGround)playerRig.position.y+=(ground-playerRig.position.y)*Math.min(1,16*dt);
- playerRig.rotation.y=yaw;
+  const moving=Math.hypot(move.x,move.z)>.08,vehicle=state.travelMode!=='foot';
 
- animatePlayerRig(dt,speed,moving,state.travelMode,state.activeCharacter);
-
- server.requestAction(CLIENT_ID,'UPDATE_POSITION',{x:playerRig.position.x,y:playerRig.position.y,z:playerRig.position.z,yaw});
-
- const baseDist=state.travelMode==='car'?9.4:state.travelMode==='bike'?6.8:5.0;
- const baseHeight=state.travelMode==='car'?2.55:state.travelMode==='bike'?2.05:1.7;
- const zoomFactor=camZoom==='close'?.78:1.12;
- const pitchOffset=camZoom==='close'?-0.03:0.03;
- curDist+=(baseDist*zoomFactor-curDist)*Math.min(1,6*dt);
- curHeight+=(baseHeight-curHeight)*Math.min(1,6*dt);
- curPitchOffset+=(pitchOffset-curPitchOffset)*Math.min(1,6*dt);
-
- const effectivePitch=clamp(camPitch+curPitchOffset,.04,.95);
- const target=playerRig.position.clone().add(new THREE.Vector3(0,curHeight,0));
- const cx=target.x+Math.sin(camYaw)*Math.cos(effectivePitch)*curDist;
- const cz=target.z+Math.cos(camYaw)*Math.cos(effectivePitch)*curDist;
- const cy=Math.max(getHeight(cx,cz)+.8,target.y+Math.sin(effectivePitch)*curDist);
- camera.position.set(cx,cy,cz);camera.lookAt(target);
-
- updateRadar(playerRig.position.x,playerRig.position.z,camYaw,now);
-
- for(const b of beacons)b.material.opacity=.14+Math.sin(now*.004)*.07;
- if(summitLight)summitLight.visible=Math.floor(now/450)%2===0;
-
- for(const fm of fishingMeshes){
-  const pulse=.85+Math.sin(now*.004)*.15;
-  fm.ring.scale.set(pulse,pulse,1);
-  fm.bobber.position.y=fm.ring.position.y+.28+Math.sin(now*.006)*.12;
- }
-
- for(const a of animals)if(!a.hunted){
-  const dx=a.x-state.x,dz=a.z-state.z;
-  const distToPlayer=Math.hypot(dx,dz);
-  if(distToPlayer<18){
-   a.fleeing=true;
-   const len=Math.max(.001,distToPlayer);
-   const fleeSpeed=moving?7.2:4.5;
-   a.vx=(dx/len)*fleeSpeed;
-   a.vz=(dz/len)*fleeSpeed;
-   a.x=clamp(a.x+a.vx*dt,-HALF+40,HALF-40);
-   a.z=clamp(a.z+a.vz*dt,-HALF+40,HALF-40);
-   a.group.rotation.y=Math.atan2(a.vx,a.vz)+Math.PI;
+  if(vehicle){
+   const max=state.travelMode==='car'?36.1:27.8,target=-move.z*max;
+   speed+=(target-speed)*Math.min(1,3.5*dt);
+   yaw-=move.x*(state.travelMode==='car'?1.4:1.75)*dt;
+   camYaw+=(yaw-camYaw)*Math.min(1,2.5*dt);
   }else{
-   a.fleeing=false;
-   a.phase+=dt*.65;
-   a.x=a.homeX+Math.sin(a.phase)*6;
-   a.z=a.homeZ+Math.cos(a.phase*.8)*6;
-   a.group.rotation.y=Math.sin(a.phase)*.35;
+   const baseWalk=state.needs.energy<20?4.2:6.0;
+   const targetSpeed=sneaking?baseWalk*.55:baseWalk;
+   const angle=Math.atan2(-move.x,-move.z)+camYaw,target=moving?targetSpeed:0;
+   speed+=(target-speed)*Math.min(1,12*dt);
+   if(moving){let diff=angle-yaw;while(diff< -Math.PI)diff+=Math.PI*2;while(diff>Math.PI)diff-=Math.PI*2;yaw+=diff*Math.min(1,10*dt)}
   }
-  a.group.position.set(a.x,getGroundY(a.x,a.z),a.z);
- }
 
- const nearWarmFire=Array.from(server.structures.values()).some(o=>o.type==='campfire'&&Math.hypot(o.x-state.x,o.z-state.z)<6.5);
- if(nearWarmFire)state.needs.warmth=clamp(state.needs.warmth+dt*3.5,0,100);
+  const dir=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  playerRig.position.addScaledVector(dir,speed*dt);
 
- for(const[id,g]of structureVisuals.entries()){
-  if(g.userData.flame){
-   const flick=.9+Math.sin(now*.018+id)*0.16;
-   g.userData.flame.scale.set(1,flick,1);
-   if(g.userData.light)g.userData.light.intensity=2.8+Math.sin(now*.014+id)*0.6;
+  if(!onGround){
+   jumpVelocity-=18*dt;playerRig.position.y+=jumpVelocity*dt;
+   if(playerRig.position.y<=getHeight(playerRig.position.x,playerRig.position.z)){
+    playerRig.position.y=getHeight(playerRig.position.x,playerRig.position.z);jumpVelocity=0;onGround=true;
+   }
   }
+
+  playerRig.position.x=clamp(playerRig.position.x,-HALF+15,HALF-15);
+  playerRig.position.z=clamp(playerRig.position.z,-HALF+15,HALF-15);
+  const ground=getGroundY(playerRig.position.x,playerRig.position.z);
+  if(onGround)playerRig.position.y+=(ground-playerRig.position.y)*Math.min(1,16*dt);
+  playerRig.rotation.y=yaw;
+
+  animatePlayerRig(dt,speed,moving,state.travelMode,state.activeCharacter);
+
+  server.requestAction(CLIENT_ID,'UPDATE_POSITION',{x:playerRig.position.x,y:playerRig.position.y,z:playerRig.position.z,yaw});
+
+  const baseDist=state.travelMode==='car'?9.4:state.travelMode==='bike'?6.8:5.0;
+  const baseHeight=state.travelMode==='car'?2.55:state.travelMode==='bike'?2.05:(sneaking?1.35:1.7);
+  const zoomFactor=camZoom==='close'?.78:1.12;
+  const pitchOffset=camZoom==='close'?-0.03:0.03;
+  curDist+=(baseDist*zoomFactor-curDist)*Math.min(1,6*dt);
+  curHeight+=(baseHeight-curHeight)*Math.min(1,6*dt);
+  curPitchOffset+=(pitchOffset-curPitchOffset)*Math.min(1,6*dt);
+
+  const effectivePitch=clamp(camPitch+curPitchOffset,.04,.95);
+  const target=playerRig.position.clone().add(new THREE.Vector3(0,curHeight,0));
+  const cx=target.x+Math.sin(camYaw)*Math.cos(effectivePitch)*curDist;
+  const cz=target.z+Math.cos(camYaw)*Math.cos(effectivePitch)*curDist;
+  const cy=Math.max(getHeight(cx,cz)+.8,target.y+Math.sin(effectivePitch)*curDist);
+  camera.position.set(cx,cy,cz);camera.lookAt(target);
+
+  updateRadar(playerRig.position.x,playerRig.position.z,camYaw,now);
+
+  for(const b of beacons)b.material.opacity=.14+Math.sin(now*.004)*.07;
+  if(summitLight)summitLight.visible=Math.floor(now/450)%2===0;
+
+  for(const fm of fishingMeshes){
+   const pulse=.85+Math.sin(now*.004)*.15;
+   fm.ring.scale.set(pulse,pulse,1);
+   fm.bobber.position.y=fm.ring.position.y+.28+Math.sin(now*.006)*.12;
+  }
+
+  for(const a of animals)if(!a.hunted){
+   const dx=a.x-state.x,dz=a.z-state.z;
+   const distToPlayer=Math.hypot(dx,dz);
+   const spookRadius=(sneaking&&!vehicle)?9.5:18;
+   if(distToPlayer<spookRadius){
+    a.fleeing=true;
+    const len=Math.max(.001,distToPlayer);
+    const fleeSpeed=moving?(sneaking?4.8:7.2):4.2;
+    a.vx=(dx/len)*fleeSpeed;
+    a.vz=(dz/len)*fleeSpeed;
+    a.x=clamp(a.x+a.vx*dt,-HALF+40,HALF-40);
+    a.z=clamp(a.z+a.vz*dt,-HALF+40,HALF-40);
+    a.group.rotation.y=Math.atan2(a.vx,a.vz)+Math.PI;
+   }else{
+    a.fleeing=false;
+    a.phase+=dt*.65;
+    a.x=a.homeX+Math.sin(a.phase)*6;
+    a.z=a.homeZ+Math.cos(a.phase*.8)*6;
+    a.group.rotation.y=Math.sin(a.phase)*.35;
+   }
+   a.group.position.set(a.x,getGroundY(a.x,a.z),a.z);
+  }
+
+  const nearWarmFire=Array.from(server.structures.values()).some(o=>o.type==='campfire'&&Math.hypot(o.x-state.x,o.z-state.z)<6.5);
+  if(nearWarmFire)state.needs.warmth=clamp(state.needs.warmth+dt*3.5,0,100);
+
+  for(const[id,g]of structureVisuals.entries()){
+   if(g.userData.flame){
+    const flick=.9+Math.sin(now*.018+id)*0.16;
+    g.userData.flame.scale.set(1,flick,1);
+    if(g.userData.light)g.userData.light.intensity=2.8+Math.sin(now*.014+id)*0.6;
+   }
+  }
+
+  updateSky(dt);
+  updateRain(dt,playerRig.position.x,playerRig.position.y,playerRig.position.z,weather==='Rain');
+  animateWater(now*.001);
+  updateNeeds(dt,moving&&!vehicle);
+
+  $('zone').textContent=getZoneByCoords(state.x,state.z,ground,state.island);
+  $('coords').textContent=`X: ${Math.round(state.x)}m | Z: ${Math.round(state.z)}m | Alt: ${Math.round(ground)}m`;
+  $('speed').textContent=`${state.travelMode==='car'?'🚗 Car':state.travelMode==='bike'?'🏍 Bike':(sneaking?'🦆 Sneak':'🚶 Foot')} · ${Math.round(Math.abs(speed)*3.6)} km/h`;
+
+  const near=nearestResource(),prey=nearestAnimal(),fish=nearestFishingSpot(),struct=nearestStructure();
+  $('nearby').textContent=near?`Nearby: ${near.type} · tap Interact`
+   :(prey?`Nearby: deer (${prey.fleeing?'fleeing!':'calm'}) · Interact to hunt`
+   :(fish?'Nearby: fishing spot · tap Interact to fish'
+   :(struct&&struct.type==='shelter'?'Nearby: shelter · Interact to sleep':'Explore · gather resources')));
+
+  autoSaveTimer+=dt;
+  if(autoSaveTimer>90){
+   autoSaveTimer=0;
+   saveGame(true);
+  }
+
+  renderer.render(scene,camera);
+ }catch(err){
+  showError(err);
  }
-
- updateSky(dt);
- updateRain(dt,playerRig.position.x,playerRig.position.y,playerRig.position.z,weather==='Rain');
- animateWater(now*.001);
- updateNeeds(dt,moving&&!vehicle);
-
- $('zone').textContent=getZoneByCoords(state.x,state.z,ground,state.island);
- $('coords').textContent=`X: ${Math.round(state.x)}m | Z: ${Math.round(state.z)}m | Alt: ${Math.round(ground)}m`;
- $('speed').textContent=`${state.travelMode==='car'?'🚗 Car':state.travelMode==='bike'?'🏍 Bike':'🚶 Foot'} · ${Math.round(Math.abs(speed)*3.6)} km/h`;
-
- const near=nearestResource(),prey=nearestAnimal(),fish=nearestFishingSpot(),struct=nearestStructure();
- $('nearby').textContent=near?`Nearby: ${near.type} · tap Interact`
-  :(prey?`Nearby: deer (${prey.fleeing?'fleeing!':'calm'}) · Interact to hunt`
-  :(fish?'Nearby: fishing spot · tap Interact to fish'
-  :(struct&&struct.type==='shelter'?'Nearby: shelter · Interact to sleep':'Explore · gather resources')));
-
- autoSaveTimer+=dt;
- if(autoSaveTimer>90){
-  autoSaveTimer=0;
-  saveGame(true);
- }
-
- renderer.render(scene,camera);
 }
 
 addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ camera.aspect=Math.max(1,innerWidth)/Math.max(1,innerHeight);
+ camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
  renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.6:1));
 });
@@ -1454,6 +1647,7 @@ else if(loadResult==='migrated')toast('Legacy save migrated to v4');
 
 const initState=server.getState(CLIENT_ID);
 Object.keys(initState.needs).forEach(updateMeter);
+updateHotbar();
 frame(performance.now());
 </script>
 </body>
