@@ -30,8 +30,9 @@ button{font:inherit;color:inherit;background:#1c1a16b0;border:1px solid #ffffff5
 @media(orientation:portrait){#joy{bottom:70px}#auto{bottom:52px}#act{bottom:64px}}
 @media(orientation:landscape){#row{left:45%}#right{top:auto;bottom:calc(182px*var(--s));grid-auto-flow:column}}
 #toast{left:50%;top:22%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 3px #000;pointer-events:none!important;width:80%}
-#modal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92%);max-height:80%;overflow:auto;background:#24201af5;border:1px solid #d8cba8;border-radius:12px;padding:14px;z-index:5}
+#modal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,94%);max-height:84%;overflow:auto;background:#24201af5;border:1px solid #d8cba8;border-radius:12px;padding:14px;z-index:5}
 #modal button{display:block;width:100%;padding:9px;margin-top:6px;text-align:left}
+#mapCanvas{width:100%;aspect-ratio:1/1;border-radius:10px;border:1px solid #d8cba880;margin:8px 0;background:#243429;touch-action:none}
 #err{position:fixed;top:0;left:0;right:0;background:#b00;padding:10px;z-index:9;display:none}
 #modal textarea{width:100%;user-select:text;-webkit-user-select:text}
 #info{right:52px}
@@ -43,6 +44,7 @@ button{font:inherit;color:inherit;background:#1c1a16b0;border:1px solid #ffffff5
 [hidden]{display:none!important}
 #plan{left:50%;top:34%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#1c1a16e0;border:1px solid #ffffff50;border-radius:10px;padding:6px 8px;white-space:nowrap}
 #obj{font-size:11px;margin-top:3px;width:calc(210px*var(--s));color:#ffe9a8}
+#wpnBadge{font-size:10px;color:#ffe9a8;margin-top:2px}
 </style>
 <script>
 const fail=m=>{const e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m};
@@ -54,12 +56,12 @@ addEventListener('unhandledrejection',e=>fail(e.reason));
 <body>
 <div id="err"></div>
 <div id="hud">
- <div id="status"><div>Survivor <b id="zone"></b></div><div class="bar" id="hp"><i></i><span></span></div><div id="buffs"></div><div id="needs"></div><div id="obj"></div></div>
+ <div id="status"><div>Survivor <b id="zone"></b></div><div class="bar" id="hp"><i></i><span></span></div><div id="wpnBadge"></div><div id="buffs"></div><div id="needs"></div><div id="obj"></div></div>
  <div id="left"><button class="i" data-a="open:journal" aria-label="Journal">📖</button><button class="i" data-a="open:map" aria-label="Map">🗺️</button><button class="i" data-a="treat" id="treat" aria-label="Treat injury" hidden>🩹</button></div>
  <canvas id="radar" width="256" height="256"></canvas>
  <div id="util"><button class="i" data-a="open:settings" aria-label="Settings">⚙️</button><button class="i" data-a="range" id="range">220</button><button class="i" data-a="unpin" aria-label="Clear pin">📍✕</button></div>
  <div id="info"><button data-a="weather" id="weather"></button><button data-a="skip">+3h</button><button data-a="light" aria-label="Flashlight">🔦</button></div>
- <div id="right"><button class="i" data-a="open:build" aria-label="Build">🏗️</button><button class="i" data-a="open:craft" aria-label="Craft">🛠️</button></div>
+ <div id="right"><button class="i" data-a="open:build" aria-label="Build">🏗️</button><button class="i" data-a="open:craft" aria-label="Craft">🛠️</button><button class="i" data-a="weapon" id="wpnBtn" aria-label="Switch weapon">⚔️</button></div>
  <div id="joy" aria-label="Movement joystick"><div id="knob"></div></div>
  <button id="auto" data-a="auto">AUTO Off</button>
  <div id="row"><button class="i" data-a="home" aria-label="Home">🏠</button><button class="i" data-a="open:journal" aria-label="Journal">📓</button><button class="i" data-a="open:craft" aria-label="Craft">⚒️</button><button class="i" data-a="open:bag" id="bag"></button><button class="i" data-a="cam" aria-label="Camera">🎥</button></div>
@@ -89,7 +91,12 @@ const PLACES=[
  {n:'Ember Quarry',z:'Ashen Highlands',x:200,y:-1950,c:0xff7a3a,l:'Vents glow under the rock. The ore here is warm to the touch.'},
  {n:'Research Station',z:'Research Zone',x:-1900,y:-250,c:0x6ee7b7,l:'Badge readers still blink. The power never went off.'},
  {n:'The Ember Stone',z:'Outer Reach',x:-1500,y:1700,c:0xff4fd8,l:'A signal source, humming at the exact pitch of the voice on the radio.'}];
-const RECIPES={campfire:{wood:5,stone:2},shelter:{wood:12,fiber:6},axe:{wood:4,stone:4,fiber:2},workbench:{wood:10,stone:5},storage:{wood:8,fiber:3},bandage:{fiber:3},remedy:{berry:3,fiber:2},splint:{wood:2,fiber:2},spear:{wood:4,stone:1,fiber:2},farm:{wood:6,fiber:4},raft:{wood:12,fiber:6},boat:{wood:30,fiber:12,stone:6},ironaxe:{ore:6,wood:4,fiber:2}};
+const RECIPES={campfire:{wood:5,stone:2},shelter:{wood:12,fiber:6},axe:{wood:4,stone:4,fiber:2},workbench:{wood:10,stone:5},storage:{wood:8,fiber:3},bandage:{fiber:3},remedy:{berry:3,fiber:2},splint:{wood:2,fiber:2},spear:{wood:4,stone:1,fiber:2},bow:{wood:5,fiber:4},farm:{wood:6,fiber:4},raft:{wood:12,fiber:6},boat:{wood:30,fiber:12,stone:6},ironaxe:{ore:6,wood:4,fiber:2}};
+const WEAPONS={
+ fists:{name:'Fists',icon:'✊',dmg:18,range:3.6,meat:2,ranged:false},
+ spear:{name:'Spear',icon:'🔱',dmg:42,range:8.5,meat:3,ranged:false},
+ bow:{name:'Bow',icon:'🏹',dmg:55,range:28,meat:4,ranged:true}
+};
 const STRUCT={campfire:{r:.9,t:3},shelter:{r:1.3,t:6},storage:{r:.8,t:4},workbench:{r:1.1,t:5},farm:{r:1.3,t:4}};
 const GROW=150, UP={wood:6,stone:8};
 const DOCS=[
@@ -124,7 +131,7 @@ function rawHeight(x,z){
 }
 const N=200, S=2500, C=S/N, H=[];
 for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)H.push(rawHeight(i*C-S/2,j*C-S/2));
- function sample(A,n,size,x,z){
+function sample(A,n,size,x,z){
  const c=size/n,a=clamp((x+size/2)/c,0,n-.001),b=clamp((z+size/2)/c,0,n-.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*(n+1)+i;
  return u+v<1?A[k]+(A[k+1]-A[k])*u+(A[k+n+1]-A[k])*v:A[k+n+2]+(A[k+n+1]-A[k+n+2])*(1-u)+(A[k+1]-A[k+n+2])*(1-v);
 }
@@ -146,8 +153,8 @@ function height(x,z){
 /* ---------- GameServer: authoritative state, no rendering ---------- */
 class GameServer{
  constructor(){
-  this.s={v:4,docs:[],stats:{fish:0,meat:0,crops:0,cooked:0,boat:0,iron:0},boat:null,sail:false,ending:false,pot:null,rotMeat:0,rotFish:0,rotCooked:0,bleed:0,sprain:0,infection:0,x:0,z:940,hp:100,stamina:100,energy:100,hunger:100,thirst:100,warmth:100,time:9,rain:false,pin:null,built:[],found:[],done:[],
-   inv:{wood:0,stone:0,berry:2,fiber:0,water:2,meat:0,fish:0,cooked:0,axe:0,workbench:0,storage:0,bandage:0,remedy:0,splint:0,spear:0,ore:0,ironaxe:0,raft:0,boat:0}};
+  this.s={v:4,docs:[],stats:{fish:0,meat:0,crops:0,cooked:0,boat:0,iron:0},boat:null,sail:false,car:{x:10,z:938,ry:Math.PI},drive:false,bike:{x:-8,z:938,ry:Math.PI},ride:false,weapon:'fists',ending:false,pot:null,rotMeat:0,rotFish:0,rotCooked:0,bleed:0,sprain:0,infection:0,x:0,z:940,hp:100,stamina:100,energy:100,hunger:100,thirst:100,warmth:100,time:9,rain:false,pin:null,built:[],found:[],done:[],
+   inv:{wood:0,stone:0,berry:2,fiber:0,water:2,meat:0,fish:0,cooked:0,axe:0,workbench:0,storage:0,bandage:0,remedy:0,splint:0,spear:0,bow:0,ore:0,ironaxe:0,raft:0,boat:0}};
   this.msg=''; this.cool=0;
   let seed=3; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   this.nodes=Array.from({length:95},(_,i)=>{const p=PLACES[i%5],a=rnd()*7,r=12+rnd()*65;
@@ -158,6 +165,24 @@ class GameServer{
  say(t){this.msg=t}
  mission(n){if(!this.s.done.includes(n)){this.s.done.push(n);this.say('Mission complete: '+n)}}
  near(o,r){return Math.hypot(o.x-this.s.x,o.z-this.s.z)<r}
+ ownedWeapons(){
+  const list=['fists'];
+  if(this.s.inv.spear>0)list.push('spear');
+  if(this.s.inv.bow>0)list.push('bow');
+  return list;
+ }
+ activeWeapon(){
+  const own=this.ownedWeapons();
+  if(!own.includes(this.s.weapon))this.s.weapon='fists';
+  return WEAPONS[this.s.weapon];
+ }
+ cycleWeapon(){
+  const own=this.ownedWeapons();
+  const idx=own.indexOf(this.s.weapon);
+  this.s.weapon=own[(idx+1)%own.length];
+  const w=WEAPONS[this.s.weapon];
+  this.say('Equipped '+w.icon+' '+w.name);
+ }
  gather(now){
   const n=this.nodes.find(n=>n.until<now&&this.near(n,this.s.inv.ironaxe?8:this.s.inv.axe?6:3.5)); if(!n)return false;
   n.until=now+60; const q=this.s.inv.ironaxe?5:this.s.inv.axe?3:1; this.s.inv[n.type]+=q; this.say(`+${q} ${n.type}`);
@@ -192,10 +217,12 @@ class GameServer{
  craft(k,x,z,rot){
   const need=RECIPES[k], inv=this.s.inv;
   if(STRUCT[k])return this.place(k,x??this.s.x,z??this.s.z-3,rot||0)==='';
-  if(['spear','ironaxe','boat'].includes(k)&&!this.s.built.some(b=>b.k==='workbench'&&this.ready(b)&&this.near(b,8))){this.say('That needs a workbench nearby');return false}
+  if(['spear','bow','ironaxe','boat'].includes(k)&&!this.s.built.some(b=>b.k==='workbench'&&this.ready(b)&&this.near(b,8))){this.say('That needs a workbench nearby');return false}
   if(Object.entries(need).some(([r,q])=>inv[r]<q)){this.say('Need '+Object.entries(need).map(([r,q])=>q+' '+r).join(', '));return false}
   for(const r in need)inv[r]-=need[r];
-  inv[k]++; if(k==='raft'||k==='boat')this.s.stats.boat++; if(k==='ironaxe')this.s.stats.iron++; this.say('Crafted '+k); return true;
+  inv[k]++;
+  if(k==='spear'||k==='bow')this.s.weapon=k;
+  if(k==='raft'||k==='boat')this.s.stats.boat++; if(k==='ironaxe')this.s.stats.iron++; this.say('Crafted '+k); return true;
  }
  ready(b){return (b.p===undefined||b.p>=1)&&(b.hp===undefined||b.hp>0)}
  blocked(x,z,r){
@@ -251,6 +278,26 @@ class GameServer{
   const s=this.s;
   for(let d=3;d<=14;d++){const x=s.x+Math.sin(ry)*d,z=s.z+Math.cos(ry)*d;if(height(x,z)>-.1){s.sail=false;s.x=x;s.z=z;this.say('You stepped ashore');return true}}
   this.say('Steer closer to land and face it');return true;
+ }
+ enterCar(){
+  const s=this.s; if(!s.car||s.drive||s.ride||s.sail||!this.near(s.car,4.5))return false;
+  s.drive=true;s.x=s.car.x;s.z=s.car.z;this.say('Driving rover. Tap ✋ to exit');return true;
+ }
+ exitCar(){
+  const s=this.s; if(!s.drive)return false;
+  const ry=s.car.ry; s.drive=false;
+  s.x=s.car.x+Math.cos(ry)*2.5; s.z=s.car.z-Math.sin(ry)*2.5;
+  this.say('Stepped out of the rover');return true;
+ }
+ enterBike(){
+  const s=this.s; if(!s.bike||s.ride||s.drive||s.sail||!this.near(s.bike,4.0))return false;
+  s.ride=true;s.x=s.bike.x;s.z=s.bike.z;this.say('Riding dirt bike. Tap ✋ to dismount');return true;
+ }
+ exitBike(){
+  const s=this.s; if(!s.ride)return false;
+  const ry=s.bike.ry; s.ride=false;
+  s.x=s.bike.x+Math.cos(ry)*1.8; s.z=s.bike.z-Math.sin(ry)*1.8;
+  this.say('Dismounted the bike');return true;
  }
  farmNear(){return this.s.built.find(b=>b.k==='farm'&&this.ready(b)&&this.near(b,5))}
  tend(b){
@@ -338,7 +385,7 @@ class GameServer{
   down('warmth',fire?-8:s.rain?.6:s.time<6||s.time>19?.25:-.5);
   const bad=['hunger','thirst','warmth'].filter(k=>!s[k]).length;
   down('hp',bad?bad:s.bleed||s.infection>50?0:-.4);
-  if(!s.hp){Object.assign(s,{x:0,z:940,hp:100,energy:60,sail:false,bleed:0,sprain:0,infection:0,hunger:60,thirst:60,warmth:80});this.say('You woke up back at the cove')}
+  if(!s.hp){Object.assign(s,{x:0,z:940,hp:100,energy:60,sail:false,drive:false,ride:false,bleed:0,sprain:0,infection:0,hunger:60,thirst:60,warmth:80});this.say('You woke up back at the cove')}
   PLACES.forEach((p,i)=>{ if(!s.found.includes(i)&&Math.hypot(p.x-s.x,p.y-s.z)<(i>4?150:30)){s.found.push(i);this.say('Discovery: '+p.n+'. '+p.l);if(i===4)this.mission('Reach Summit')} });
   this.story();
  }
@@ -380,7 +427,13 @@ class GameServer{
   next.docs=(Array.isArray(next.docs)?next.docs:[]).filter(id=>DOCS.some(x=>x.id===id));
   next.stats={...base.stats,...Object.fromEntries(Object.entries(d.stats||{}).filter(([k])=>k in base.stats).map(([k,v])=>[k,Math.max(0,+v||0)]))};
   const bt=next.boat; next.boat=bt&&['raft','boat'].includes(bt.k)&&Number.isFinite(+bt.x)&&Number.isFinite(+bt.z)?{k:bt.k,x:+bt.x,z:+bt.z,ry:+bt.ry||0}:null;
-  next.sail=!!(next.sail&&next.boat); next.ending=!!next.ending;
+  next.sail=!!(next.sail&&next.boat);
+  const cr=next.car; next.car=cr&&Number.isFinite(+cr.x)&&Number.isFinite(+cr.z)?{x:+cr.x,z:+cr.z,ry:+cr.ry||0}:{x:10,z:938,ry:Math.PI};
+  next.drive=!!(next.drive&&!next.sail);
+  const bk=next.bike; next.bike=bk&&Number.isFinite(+bk.x)&&Number.isFinite(+bk.z)?{x:+bk.x,z:+bk.z,ry:+bk.ry||0}:{x:-8,z:938,ry:Math.PI};
+  next.ride=!!(next.ride&&!next.sail&&!next.drive);
+  next.weapon=WEAPONS[next.weapon]?next.weapon:'fists';
+  next.ending=!!next.ending;
   next.built=next.built.filter(b=>b&&STRUCT[b.k]&&Number.isFinite(+b.x)&&Number.isFinite(+b.z)).map(b=>({k:b.k,x:+b.x,z:+b.z,rot:+b.rot||0,p:b.p===undefined?1:clamp(+b.p||0,0,1),
    ...(b.k==='farm'&&b.grow!=null&&Number.isFinite(+b.grow)?{grow:Math.max(0,+b.grow)}:{}),hp:b.hp===undefined?undefined:clamp(+b.hp||0,0,100),lv:b.lv===2?2:undefined,
    ...(b.k==='storage'?{inv:Object.fromEntries(Object.keys(base.inv).filter(k=>+b.inv?.[k]>0).map(k=>[k,+b.inv[k]]))}:{})}));
@@ -430,11 +483,51 @@ land.setAttribute('color',new THREE.Float32BufferAttribute(cols,3)); land.comput
 const ground=new THREE.Mesh(land,new THREE.MeshLambertMaterial({vertexColors:true})); ground.receiveShadow=true; scene.add(ground);
 const sea=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2d7590,transparent:true,opacity:.82})); scene.add(sea);
 
-const road=new THREE.CatmullRomCurve3([0,1,2,4,3].map(i=>new V(PLACES[i].x,0,PLACES[i].y-12))).getSpacedPoints(900), rv=[], ri=[];
-road.forEach((p,i)=>{const q=road[i+1]||p,o=road[i-1]||p,d=q.clone().sub(o).normalize();
- for(const e of [-2.5,2.5]){const x=p.x-d.z*e,z=p.z+d.x*e;rv.push(x,height(x,z)+.3,z)}
- if(i<900){const a=i*2;ri.push(a,a+1,a+2,a+1,a+3,a+2)}});
-const rg=new THREE.BufferGeometry(); rg.setAttribute('position',new THREE.Float32BufferAttribute(rv,3)); rg.setIndex(ri); rg.computeVertexNormals(); add(scene,rg,0x9a7650).castShadow=false;
+function makeRoad(indices,segs,width,color){
+ const pts=new THREE.CatmullRomCurve3(indices.map(i=>new V(PLACES[i].x,0,PLACES[i].y-12))).getSpacedPoints(segs), rv=[], ri=[];
+ pts.forEach((p,i)=>{const q=pts[i+1]||p,o=pts[i-1]||p,d=q.clone().sub(o).normalize();
+  for(const e of [-width,width]){const x=p.x-d.z*e,z=p.z+d.x*e;rv.push(x,height(x,z)+.32,z)}
+  if(i<segs){const a=i*2;ri.push(a,a+1,a+2,a+1,a+3,a+2)}});
+ const rg=new THREE.BufferGeometry(); rg.setAttribute('position',new THREE.Float32BufferAttribute(rv,3)); rg.setIndex(ri); rg.computeVertexNormals();
+ add(scene,rg,color).castShadow=false;
+ return pts;
+}
+const road=makeRoad([0,1,2,4,3],900,3.2,0x8f6f4c);
+const road2=makeRoad([0,3,1,2],600,2.8,0x7d6548);
+const allRoads=[...road,...road2];
+
+const carG=new THREE.Group(); scene.add(carG);
+add(carG,box(2.2,.7,4.2),0xc45a36,0,.95,0);
+add(carG,box(2.0,.85,2.2),0xd8cbb0,0,1.65,-.3);
+add(carG,box(1.8,.5,1.8),0x2a3b4c,0,1.72,-.25);
+add(carG,box(2.3,.35,.4),0x222222,0,.7,2.15);
+add(carG,box(2.3,.35,.4),0x222222,0,.7,-2.15);
+const carWheels=[];
+for(const [x,z] of [[-1.15,1.35],[1.15,1.35],[-1.15,-1.35],[1.15,-1.35]]){
+ const w=add(carG,cyl(.55,.55,.45,10),0x1a1a1a,x,.55,z);
+ w.rotation.z=Math.PI/2; carWheels.push(w);
+}
+const carHeadL=add(carG,box(.35,.22,.1),0xfff6c4,-.75,1.0,2.12); carHeadL.material=new THREE.MeshBasicMaterial({color:0xfff6c4});
+const carHeadR=add(carG,box(.35,.22,.1),0xfff6c4,.75,1.0,2.12); carHeadR.material=new THREE.MeshBasicMaterial({color:0xfff6c4});
+const carBeam=new THREE.SpotLight(0xfff0c0,0,55,0.48,0.5,1.2);
+carBeam.position.set(0,1.2,2.2); carBeam.target.position.set(0,.4,18);
+carG.add(carBeam,carBeam.target);
+
+const bikeG=new THREE.Group(); scene.add(bikeG);
+const bikeBody=new THREE.Group(); bikeG.add(bikeBody);
+add(bikeBody,box(.35,.45,1.8),0x2e8b7a,0,.95,0);
+add(bikeBody,box(.32,.18,.8),0x1e1e1e,0,1.15,-.35);
+add(bikeBody,box(.18,.55,.18),0x888888,0,1.15,.65).rotation.x=-.25;
+add(bikeBody,box(1.1,.08,.08),0x222222,0,1.42,.58);
+const bikeWheels=[];
+for(const z of [.9,-.9]){
+ const w=add(bikeG,cyl(.48,.48,.22,10),0x1a1a1a,0,.48,z);
+ w.rotation.z=Math.PI/2; bikeWheels.push(w);
+}
+const bikeHead=add(bikeBody,box(.22,.2,.12),0xfff6c4,0,1.28,.75); bikeHead.material=new THREE.MeshBasicMaterial({color:0xfff6c4});
+const bikeBeam=new THREE.SpotLight(0xfff0c0,0,50,0.42,0.5,1.2);
+bikeBeam.position.set(0,1.3,.8); bikeBeam.target.position.set(0,.4,16);
+bikeBody.add(bikeBeam,bikeBeam.target);
 
 const dummy=new THREE.Object3D();
 function scatter(geo,c,count,lift,salt,solid){
@@ -512,7 +605,17 @@ const spots=[-90,70,150].map(x=>{let z=940;while(height(x,z)>0&&z<1200)z++;const
 const deer=Array.from({length:18},(_,i)=>{const p=PLACES[i%2],x=p.x+(hash(i,2)-.5)*160,z=p.y-30-hash(i,3)*90,g=group(x,z);
  add(g,box(.7,.7,1.5),0xa8703f,0,1.2);add(g,box(.4,.9,.4),0xa8703f,0,1.7,.7);add(g,box(.45,.4,.6),0x8a5a33,0,2.2,.9);
  for(const a of [-.25,.25]){for(const b of [-.55,.55])add(g,box(.15,.9,.15),0x6b4428,a,.45,b);add(g,box(.08,.6,.08),0xe0d2b0,a,2.6,.8).rotation.z=-a*2}
- return {g,dir:hash(i,4)*7,t:0,dead:0}});
+ return {g,dir:hash(i,4)*7,t:0,dead:0,hp:80}});
+
+const arrows=[];
+function fireArrow(targetDeer,wpn){
+ const start=new V(s.x,player.position.y+1.4,s.z);
+ const end=new V(targetDeer.g.position.x,targetDeer.g.position.y+1.2,targetDeer.g.position.z);
+ const m=add(scene,cyl(.04,.04,1.6,5),0xd9b36c,start.x,start.y,start.z);
+ m.rotation.x=Math.PI/2;
+ m.lookAt(end);
+ arrows.push({m,start,end,t:0,deer:targetDeer,wpn});
+}
 
 const player=group(0,0), body=group(0,0,player);
 const rig=(()=>{
@@ -601,6 +704,13 @@ mesh(tool, cyl(0.025, 0.03, 0.65, 6), M.wood, 0, 0.2, 0);
 mesh(tool, box(0.055, 0.14, 0.18), M.steel, 0, 0.47, 0.06);
 mesh(tool, box(0.02, 0.2, 0.05), M.steel, 0, 0.47, 0.17);
 
+const spearMesh = new THREE.Group(); spearMesh.visible = false; parts.rightHand.add(spearMesh);
+add(spearMesh, cyl(.025,.025,1.6,6), 0x8a5a32, 0, .5, 0);
+add(spearMesh, new THREE.ConeGeometry(.07,.28,4), 0xcfd8dc, 0, 1.4, 0);
+
+const bowMesh = new THREE.Group(); bowMesh.visible = false; parts.rightHand.add(bowMesh);
+add(bowMesh, new THREE.TorusGeometry(.42,.03,5,12,Math.PI), 0x6b4428, 0, .35, 0).rotation.z = Math.PI/2;
+
 const torch = joint('flashlight', parts.leftHand, 0, 0, 0);
 mesh(torch, cyl(0.035, 0.035, 0.22), M.dark, 0, -0.04, 0);
 mesh(torch, cyl(0.035, 0.055, 0.07), M.steel, 0, -0.18, 0);
@@ -611,9 +721,9 @@ beam.target.position.set(0, -3, 0);
 torch.add(beam, beam.target);
 
 characterRoot.scale.setScalar(1.35); body.add(characterRoot);
-return {parts,hips,torso,head,backpack,tool,beam,M};
+return {parts,hips,torso,head,backpack,tool,spearMesh,bowMesh,beam,M};
 })();
-const {parts,hips,torso,head,backpack,tool,beam,M}=rig, pose={};
+const {parts,hips,torso,head,backpack,tool,spearMesh,bowMesh,beam,M}=rig, pose={};
 let phase=0, aiming=false;
 
 const botMeshes=[0x3f6b8a,0x8a3f5c,0xc08a2e,0x5a4a7a].map(c=>{
@@ -646,7 +756,7 @@ function fishing(){
  if(cast&&s.inv.fish>lastFish){fly=now;caught.userData={x:cast.x,z:cast.z}}
  lastFish=s.inv.fish; if(!l)cast=null; else if(cast&&cast.l!==l)cast.l=l;
  rod.visible=!!cast||now-fly<1; fishLine.visible=float.visible=!!cast;
- if(rod.visible)tool.visible=false;
+ if(rod.visible){tool.visible=false;spearMesh.visible=false;bowMesh.visible=false}
  if(cast){
   const age=now-cast.t, bite=now>=l.bite;
   player.rotation.y=Math.atan2(cast.x-s.x,cast.z-s.z);
@@ -661,7 +771,7 @@ function fishing(){
 }
 
 const builtMeshes=[], fires=Array.from({length:4},()=>{const l=new THREE.PointLight(0xff8a30,0,22,1.5);scene.add(l);return l});
- function makeStruct(g,k){
+function makeStruct(g,k){
  if(k==='campfire'){for(let i=0;i<6;i++)add(g,rock(.25),0x777777,Math.cos(i)*.8,.15,Math.sin(i)*.8);
   add(g,new THREE.ConeGeometry(.45,1.2,6),0xff8a1c,0,.6).material=new THREE.MeshBasicMaterial({color:0xff8a1c})}
  else if(k==='shelter'){for(const a of [-1,1])add(g,box(.15,3,3.4),0x7d6a42,a,1).rotation.z=a*.72}
@@ -684,36 +794,102 @@ const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xbcd8ff,siz
 /* ---------- Input and UI ---------- */
 const keys=new Set(), joy={x:0,y:0};
 const modes=['Isometric','Third-person wide','Third-person close','First-person'];
-let lastDoc=null, planK=null, planRot=0, planPos=null, mode=0, yaw=0, pitch=.3, zoom=1, sneak=false, auto=0, vy=0, jumpY=0, range=220, now=0, swing=0, toastT=0, high=true;
+let lastDoc=null, planK=null, planRot=0, planPos=null, mode=0, yaw=0, pitch=.3, zoom=1, sneak=false, auto=0, vy=0, jumpY=0, range=220, now=0, swing=0, toastT=0, high=true, mapKey='';
 
 function resize(){R.setPixelRatio(high?Math.min(devicePixelRatio,2):1);R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?62:48;cam.updateProjectionMatrix()}
 addEventListener('resize',resize); resize();
 
+function hitDeer(d,wpn){
+ if(d.dead)return;
+ d.hp-=wpn.dmg;
+ d.dir=Math.atan2(d.g.position.x-s.x,d.g.position.z-s.z);
+ d.t=3.5;
+ if(d.hp<=0){
+  d.dead=now+60; d.hp=80; d.g.visible=false;
+  for(let i=arrows.length-1;i>=0;i--)if(arrows[i].deer===d){scene.remove(arrows[i].m);arrows.splice(i,1)}
+  const q=wpn.meat; s.inv.meat+=q; s.inv.fiber+=1; s.stats.meat+=q;
+  game.say(`Hunted deer with ${wpn.name}! +${q} meat, +1 fiber`);
+ }else{
+  game.say(`Hit deer (${Math.max(0,d.hp)} HP left)`);
+ }
+}
+
 function interact(){
+ if(s.ride){game.exitBike();return}
+ if(s.drive){game.exitCar();return}
  if(s.sail){game.land(player.rotation.y);return}
+ if(game.enterBike())return;
+ if(game.enterCar())return;
  if(game.board())return;
  if(game.crateNear()){show('crate');return}
  const doc=DOCS.find(d=>!s.docs.includes(d.id)&&game.near({x:PLACES[d.p].x+d.dx,z:PLACES[d.p].y+d.dz},3.5));if(doc){game.readDoc(doc);lastDoc=doc;show('doc');return}
  const farm=game.farmNear();if(farm){game.tend(farm);return}
  if(game.camp())return;
- if(swing>0&&!game.line)return; swing=.8;
- const fish=spots.find(p=>game.near(p,6)), d=deer.find(d=>!d.dead&&game.near(d.g.position,s.inv.spear?9:3.5));
+ if(swing>0&&!game.line)return; swing=.65;
+ const wpn=game.activeWeapon();
+ const targetDeer=deer.filter(d=>!d.dead).map(d=>({d,dist:Math.hypot(d.g.position.x-s.x,d.g.position.z-s.z)})).filter(o=>o.dist<=wpn.range).sort((a,b)=>a.dist-b.dist)[0]?.d;
+ if(targetDeer){
+  player.rotation.y=Math.atan2(targetDeer.g.position.x-s.x,targetDeer.g.position.z-s.z);
+  if(wpn.ranged){fireArrow(targetDeer,wpn);game.say('Loosed arrow at deer!')}
+  else hitDeer(targetDeer,wpn);
+  return;
+ }
+ const fish=spots.find(p=>game.near(p,6));
  const pal=game.bots.find(b=>game.near(b,4)&&Object.values(b.haul).some(q=>q));
  if(pal){const got=Object.entries(pal.haul).filter(([,q])=>q);got.forEach(([k,q])=>{s.inv[k]+=q;pal.haul[k]=0});return game.say(pal.name+' shares '+got.map(([k,q])=>q+' '+k).join(', '))}
  if(game.near({x:PLACES[0].x,z:PLACES[0].y},11))return game.repair();
  if(fish){s.inv.water=Math.max(s.inv.water,3);return game.catchFish(now)}
- if(d){d.dead=now+60;d.g.visible=false;const q=s.inv.spear?3:2;s.inv.meat+=q;s.stats.meat++;return game.say('+'+q+' raw meat')}
  if(!game.gather(now)&&!game.launch(player.rotation.y))game.say('Nothing within reach');
 }
-const ITEMS={wood:'Building material',stone:'Building material',fiber:'Plant fibre for repairs and shelter',berry:'Food, +12 hunger',water:'Drink, +35 thirst',meat:'Raw. Cook it at a campfire',fish:'Raw. Cook it at a campfire',cooked:'Meal, +45 hunger',axe:'Longer reach and triple yield',workbench:'Placeable. Open Build (B)',storage:'Placeable. Open Build (B)',ore:'Warm ore from the Ashen Highlands',ironaxe:'Reach 8, yields 5 per node',raft:'Slow. Face the water and tap ✋ to launch',boat:'Fast. Face the water and tap ✋ to launch',bandage:'Stops bleeding',remedy:'Cures infection',splint:'Fixes a sprain',spear:'Hunt deer from farther away, +1 meat. Needs a workbench to craft'};
+
+function drawFullMap(force=false){
+ const cv=$('mapCanvas'); if(!cv)return;
+ const key=[Math.round(s.x),Math.round(s.z),Math.round(player.rotation.y*20),s.pin?`${Math.round(s.pin.x)},${Math.round(s.pin.z)}`:'',s.found.length,s.built.length,arrows.length].join('|');
+ if(!force&&key===mapKey)return;
+ mapKey=key;
+ const ctx=cv.getContext('2d'), W=cv.width, Hc=cv.height, worldR=2450;
+ const toX=x=>W/2+(x/worldR)*(W/2-10), toY=z=>Hc/2+(z/worldR)*(Hc/2-10);
+ ctx.fillStyle='#1f3542'; ctx.fillRect(0,0,W,Hc);
+ ctx.fillStyle='#4b5e3b'; ctx.beginPath(); ctx.arc(toX(0),toY(0),(1050/worldR)*(W/2-10),0,7); ctx.fill();
+ ISL.forEach(o=>{ctx.fillStyle='#5c6e46';ctx.beginPath();ctx.arc(toX(o.cx),toY(o.cz),(220/worldR)*(W/2-10),0,7);ctx.fill()});
+ ctx.strokeStyle='#b59568'; ctx.lineWidth=2;
+ for(const list of [road,road2]){
+  ctx.beginPath();
+  list.forEach((p,i)=>{if(i%8)return;const x=toX(p.x),y=toY(p.z);if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y)});
+  ctx.stroke();
+ }
+ ctx.fillStyle='#ff8a1c';
+ s.built.forEach(b=>{ctx.beginPath();ctx.arc(toX(b.x),toY(b.z),3,0,7);ctx.fill()});
+ ctx.fillStyle='#e8b070';
+ deer.forEach(d=>{if(!d.dead){ctx.beginPath();ctx.arc(toX(d.g.position.x),toY(d.g.position.z),2.5,0,7);ctx.fill()}});
+ ctx.fillStyle='#6fe0ff';
+ game.bots.forEach(b=>{ctx.beginPath();ctx.arc(toX(b.x),toY(b.z),3.5,0,7);ctx.fill()});
+ if(s.car){ctx.fillStyle='#ff5522';ctx.beginPath();ctx.arc(toX(s.car.x),toY(s.car.z),4.5,0,7);ctx.fill()}
+ if(s.bike){ctx.fillStyle='#2ee5b0';ctx.beginPath();ctx.arc(toX(s.bike.x),toY(s.bike.z),4,0,7);ctx.fill()}
+ PLACES.forEach((p,i)=>{
+  const x=toX(p.x),y=toY(p.y);
+  ctx.fillStyle='#'+p.c.toString(16).padStart(6,'0');
+  ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();
+  ctx.strokeStyle='#000a';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';
+  ctx.fillText((i===0||s.found.includes(i)?p.z:'?'),x+8,y+3);
+ });
+ if(s.pin){ctx.strokeStyle='#ffe600';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(toX(s.pin.x),toY(s.pin.z),8,0,7);ctx.stroke()}
+ const px=toX(s.x), py=toY(s.z);
+ ctx.save(); ctx.translate(px,py); ctx.rotate(Math.PI-player.rotation.y);
+ ctx.fillStyle='#fff'; ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(5,6); ctx.lineTo(-5,6); ctx.closePath(); ctx.fill();
+ ctx.restore();
+}
+
+const ITEMS={wood:'Building material',stone:'Building material',fiber:'Plant fibre for repairs and shelter',berry:'Food, +12 hunger',water:'Drink, +35 thirst',meat:'Raw. Cook it at a campfire',fish:'Raw. Cook it at a campfire',cooked:'Meal, +45 hunger',axe:'Longer reach and triple yield',workbench:'Placeable. Open Build (B)',storage:'Placeable. Open Build (B)',ore:'Warm ore from the Ashen Highlands',ironaxe:'Reach 8, yields 5 per node',raft:'Slow. Face the water and tap ✋ to launch',boat:'Fast. Face the water and tap ✋ to launch',bandage:'Stops bleeding',remedy:'Cures infection',splint:'Fixes a sprain',spear:'Melee weapon: 42 dmg, 8.5m reach, +3 meat. Needs workbench',bow:'Ranged weapon: 55 dmg, 28m arrow shot, +4 meat. Needs workbench'};
 const panel={
  journal:()=>'<h3>Main story</h3>'+MAIN.map(([n,d])=>`<p>${s.done.includes(n)?'✅':'⬜'} ${d}</p>`).join('')+(s.ending?'<p><b>The signal is sent. Rescue is coming, and the islands are yours.</b></p>':'')+'<h3>Side missions</h3>'+SIDE.map(([n,d])=>`<p>${s.done.includes(n)?'✅':'⬜'} ${d}</p>`).join('')+'<h3>Records</h3>'+(s.docs.map(id=>{const d=DOCS.find(x=>x.id===id);return d?`<p><b>${d.t}</b><br>${d.x}</p>`:''}).join('')||'<p>None found yet.</p>')+'<h3>Discoveries</h3>'+PLACES.map((p,i)=>`<p>${s.found.includes(i)?'<b>'+p.n+'</b>: '+p.l:'Undiscovered'}</p>`).join(''),
  doc:()=>lastDoc?`<h3>${lastDoc.t}</h3><p>${lastDoc.x}</p>`:'',
- map:()=>'<h3>Map</h3><p>Beacons mark every island. Build a raft or boat to reach the far ones.</p>'+PLACES.map((p,i)=>{
+ map:()=>'<h3>Full World Map</h3><p>Tap anywhere on the map to set a waypoint pin. 🟠 Rover · 🟢 Bike · 🟡 Deer</p><canvas id="mapCanvas" width="320" height="320"></canvas>'+PLACES.map((p,i)=>{
   const d=Math.hypot(p.x-s.x,p.y-s.z),dir=['E','SE','S','SW','W','NW','N','NE'][Math.round(Math.atan2(p.y-s.z,p.x-s.x)*4/Math.PI+8)%8],
    km=d>900?(d/1000).toFixed(1)+' km':Math.round(d)+' m',known=i===0||s.found.includes(i);
   return known&&i<5?`<button data-a="go:${i}">${p.n} · ${km} ${dir}</button>`:`<p>${known?'🧭 '+p.n+' ('+p.z+')':'❓ Unknown island'} · ${km} ${dir}${i>4?' · by sea':''}</p>`}).join(''),
- bag:()=>'<h3>Backpack</h3>'+(Object.entries(s.inv).filter(([,q])=>q).map(([k,q])=>`<p><b>${k} × ${q}</b><br>${ITEMS[k]}</p>${['berry','cooked','water','meat','fish','bandage','remedy','splint'].includes(k)?`<button data-a="eat:${k}">Use 1</button>`:''}<button data-a="drop:${k}">Discard 1</button>`).join('')||'<p>Empty. Gather something with ✋.</p>'),
+ bag:()=>'<h3>Backpack & Weapons</h3>'+game.ownedWeapons().map(k=>`<button data-a="equip:${k}">${s.weapon===k?'✅ ':''}${WEAPONS[k].icon} ${WEAPONS[k].name} (${WEAPONS[k].dmg} dmg · ${WEAPONS[k].range}m)</button>`).join('')+(Object.entries(s.inv).filter(([,q])=>q).map(([k,q])=>`<p><b>${k} × ${q}</b><br>${ITEMS[k]}</p>${['berry','cooked','water','meat','fish','bandage','remedy','splint'].includes(k)?`<button data-a="eat:${k}">Use 1</button>`:''}<button data-a="drop:${k}">Discard 1</button>`).join('')||'<p>Empty. Gather something with ✋.</p>'),
  craft:()=>'<h3>Craft</h3>'+Object.entries(RECIPES).filter(([k])=>!STRUCT[k]).map(([k,n])=>`<button data-a="craft:${k}">${k}: ${Object.entries(n).map(([r,q])=>q+' '+r).join(', ')}</button>`).join(''),
  build:()=>'<h3>Build</h3>'+Object.keys(STRUCT).map(k=>`<button data-a="plan:${k}">${k}: ${Object.entries(RECIPES[k]).map(([r,q])=>q+' '+r).join(', ')}</button>`).join('')+'<p>Stand where you want it, rotate, then place. Stay close while it builds.</p>'+s.built.map((b,i)=>!game.near(b,8)?'':`<p><b>${b.k}</b> lv${b.lv||1} · ${Math.round(b.hp??100)}%${b.hp===0?' (ruined)':''}</p>`+((b.hp??100)<100?`<button data-a="mend:${i}">Repair (2 wood, 2 fiber)</button>`:'')+(['campfire','shelter'].includes(b.k)&&b.lv!==2?`<button data-a="upgrade:${i}">Upgrade (${UP.wood} wood, ${UP.stone} stone)</button>`:'')+`<button data-a="dismantle:${i}">Dismantle (refund half)</button>`).join(''),
  crate:()=>{const c=game.crateNear();if(!c)return '<p>No crate nearby.</p>';const l=o=>Object.entries(o).filter(([k,q])=>q>0&&ITEMS[k]);
@@ -722,9 +898,27 @@ const panel={
  settings:()=>`<h3>Settings</h3><button data-a="quality">Quality: ${high?'High':'Eco'}</button><button data-a="save">Save now</button><button data-a="restore:bak">Restore previous autosave</button><button data-a="restore:session">Restore start of this session</button><button data-a="open:backup">Export or import save</button><button data-a="full">Request landscape</button>`
 };
 let open='';
-const show=k=>{open=k;$('modal').hidden=!k;if(k)$('modal').innerHTML=panel[k]()+'<button data-a="open:">Close</button>'};
+const show=k=>{
+ open=k;$('modal').hidden=!k;
+ if(k){
+  $('modal').innerHTML=panel[k]()+'<button data-a="open:">Close</button>';
+  if(k==='map'){
+   drawFullMap(true);
+   const cv=$('mapCanvas');
+   cv.onpointerdown=e=>{
+    const r=cv.getBoundingClientRect(), worldR=2450;
+    const nx=((e.clientX-r.left)/r.width-.5)*2*worldR;
+    const nz=((e.clientY-r.top)/r.height-.5)*2*worldR;
+    s.pin={x:nx,z:nz};
+    drawFullMap(true);
+    game.say(`Pin set at (${Math.round(nx)}, ${Math.round(nz)})`);
+   };
+  }
+ }
+};
 const actions={
- light:()=>aiming=!aiming, open:k=>{if(!k)planK=null;show(k)}, interact, jump:()=>{if(!jumpY&&!s.sprain&&!s.sail)vy=7}, treat:()=>game.treat(), cam:()=>{mode=(mode+1)%4;game.say(modes[mode]+' camera')},
+ light:()=>aiming=!aiming, open:k=>{if(!k)planK=null;show(k)}, interact, jump:()=>{if(!jumpY&&!s.sprain&&!s.sail&&!s.drive&&!s.ride)vy=7}, treat:()=>game.treat(), cam:()=>{mode=(mode+1)%4;game.say(modes[mode]+' camera')},
+ weapon:()=>game.cycleWeapon(), equip:k=>{if(WEAPONS[k]){s.weapon=k;game.say('Equipped '+WEAPONS[k].name);show('bag')}},
  sneak:()=>{sneak=!sneak;$('sneak').textContent=sneak?'Sneak':'Stand'},
  auto:()=>{auto=(auto+1)%3;$('auto').textContent='AUTO '+['Off','Gather','Hunt'][auto]},
  range:()=>{range=range===220?450:range===450?800:220;$('range').textContent=range},
@@ -734,8 +928,8 @@ const actions={
  confirm:()=>{if(planK&&planPos&&!game.place(planK,planPos.x,planPos.z,planPos.rot))planK=null},
  take:k=>{game.stash(k,-1);show('crate')}, store:k=>{game.stash(k,1);show('crate')}, dismantle:i=>{game.dismantle(+i);show('build')}, mend:i=>{game.mend(+i);show('build')}, upgrade:i=>{game.upgrade(+i);show('build')},
  place:k=>{const y=player.rotation.y;game.craft(k,s.x+Math.sin(y)*3,s.z+Math.cos(y)*3,0)},
- home:()=>{const h=s.built.find(b=>b.k==='shelter');s.x=h?h.x:0;s.z=h?h.z+3:940},
- go:i=>{if(+i&&!s.found.includes(+i))return;s.x=PLACES[i].x;s.z=PLACES[i].y-16;show('')},
+ home:()=>{const h=s.built.find(b=>b.k==='shelter');s.drive=false;s.ride=false;s.x=h?h.x:0;s.z=h?h.z+3:940},
+ go:i=>{if(+i&&!s.found.includes(+i))return;s.drive=false;s.ride=false;s.x=PLACES[i].x;s.z=PLACES[i].y-16;show('')},
  quality:()=>{high=!high;sun.castShadow=high;resize();show('settings')},
  save:()=>game.say(game.save()?'Saved':'Saving is blocked here'),
  restore:k=>{if(game.load('ember.v4.'+k)){rebuild();game.say('Backup restored')}else game.say('No backup yet')},
@@ -750,7 +944,7 @@ $('hud').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-a]')
 $('modal').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)run(b.dataset.a)});
 addEventListener('keydown',e=>{keys.add(e.code);if(e.target.tagName!=='TEXTAREA'&&(e.code.startsWith('Arrow')||e.code==='Space'))e.preventDefault();if(e.target.tagName==='TEXTAREA'||e.repeat)return;
  if(e.code==='Tab')e.preventDefault();
- const a={Enter:'confirm',KeyQ:'rot',Tab:'open:bag',KeyM:'open:map',KeyB:'open:build',Escape:'open:',KeyV:'cam',KeyF:'interact',KeyR:'light',KeyE:'interact',Space:'jump',KeyC:'sneak'}[e.code];if(a)run(a)});
+ const a={Enter:'confirm',KeyQ:'rot',Tab:'open:bag',KeyM:'open:map',KeyB:'open:build',KeyG:'weapon',Escape:'open:',KeyV:'cam',KeyF:'interact',KeyR:'light',KeyE:'interact',Space:'jump',KeyC:'sneak'}[e.code];if(a)run(a)});
 addEventListener('keyup',e=>keys.delete(e.code)); addEventListener('blur',()=>keys.clear());
 const stick=e=>{e.preventDefault();const r=$('joy').getBoundingClientRect(),h=r.width/2;let x=(e.clientX-r.left-h)/h,y=(e.clientY-r.top-h)/h,l=Math.max(1,Math.hypot(x,y));
  joy.x=x/l;joy.y=y/l;$('knob').style.transform=`translate(${joy.x*h*.7}px,${joy.y*h*.7}px)`};
@@ -772,10 +966,12 @@ $('radar').onpointerdown=e=>{const r=$('radar').getBoundingClientRect();s.pin={x
 function radar(){
  rx.fillStyle='#4d5a3a';rx.fillRect(0,0,256,256);
  const dot=(x,z,c,r=5,edge)=>{let dx=(x-s.x)/range*128,dz=(z-s.z)/range*128,l=Math.hypot(dx,dz);if(l>112){if(!edge)return;dx*=112/l;dz*=112/l}rx.fillStyle=c;rx.beginPath();rx.arc(128+dx,128+dz,r,0,7);rx.fill()};
- road.forEach((p,i)=>i%3||dot(p.x,p.z,'#b59568',3));
+ allRoads.forEach((p,i)=>i%4||dot(p.x,p.z,'#b59568',3));
  deer.forEach(d=>d.dead||dot(d.g.position.x,d.g.position.z,'#e8b070',3));
  s.built.forEach(b=>dot(b.x,b.z,'#ff8a1c'));
  game.bots.forEach(b=>dot(b.x,b.z,'#6fe0ff',5));
+ if(s.car)dot(s.car.x,s.car.z,'#ff5522',6,true);
+ if(s.bike)dot(s.bike.x,s.bike.z,'#2ee5b0',5,true);
  PLACES.forEach(p=>dot(p.x,p.y,'#'+p.c.toString(16).padStart(6,'0'),8,true));
  if(s.pin)dot(s.pin.x,s.pin.z,'#ffe600',9,true);
  rx.save();rx.translate(128,128);rx.rotate(Math.PI-player.rotation.y);
@@ -785,17 +981,21 @@ function radar(){
 }
 function hud(){
  $('hp').firstChild.style.width=s.hp+'%';$('hp').lastChild.textContent=Math.ceil(s.hp)+'/100';
+ const w=game.activeWeapon();
+ $('wpnBadge').textContent=`${w.icon} ${w.name} (${w.dmg} dmg)`;
+ $('wpnBtn').textContent=w.icon;
  $('needs').innerHTML=[['stamina','#e8c84a'],['energy','#a57be0'],['hunger','#d98a3a'],['thirst','#48a8e0'],['warmth','#e8604a']].map(([k,c])=>`<div class="bar" title="${k}"><i style="width:${s[k]}%;background:${c}"></i></div>`).join('');
  const z=PLACES.reduce((a,p)=>Math.hypot(p.x-s.x,p.y-s.z)<Math.hypot(a.x-s.x,a.y-s.z)?p:a);
  $('zone').textContent=' · '+z.z;
  $('treat').hidden=!(s.bleed||s.sprain||s.infection);
  $('obj').textContent='📍 '+(MAIN.find(([n])=>!s.done.includes(n))?.[1]||'Story complete. Explore freely');
- $('buffs').textContent=(s.sail?'⛵':'')+(s.bleed?'🩸':'')+(s.sprain?'🦵':'')+(s.infection?'🤒':'')+(s.energy<25?'😴':'')+(s.pot?s.pot.t>0?'🍳':'🍽️':'')+(sneak?'🤫':'')+(s.inv.axe?'🪓':'')+(s.rain?'💧':'')+(s.built.some(b=>b.k==='campfire'&&game.near(b,9))?'🔥':'');
+ $('buffs').textContent=(s.ride?'🏍️':'')+(s.drive?'🚙':'')+(s.sail?'⛵':'')+(s.bleed?'🩸':'')+(s.sprain?'🦵':'')+(s.infection?'🤒':'')+(s.energy<25?'😴':'')+(s.pot?s.pot.t>0?'🍳':'🍽️':'')+(sneak?'🤫':'')+(s.inv.axe?'🪓':'')+(s.rain?'💧':'')+(s.built.some(b=>b.k==='campfire'&&game.near(b,9))?'🔥':'');
  $('weather').textContent=`${s.rain?'🌧':s.time<6||s.time>=19?'🌙':'☀️'} ${String(s.time|0).padStart(2,'0')}:00`;
  const i=s.inv;
  $('bag').innerHTML=`🎒<div style="font-size:9px">${Object.values(i).reduce((a,b)=>a+(Number(b)||0),0)}</div>`;
  for(const [id,icon,q] of [['food','🍖',i.cooked+i.berry],['water','💧',i.water],['campfire','🔥',Math.min(i.wood/5,i.stone/2)|0],['shelter','⛺',Math.min(i.wood/12,i.fiber/6)|0]])$(id).innerHTML=icon+`<small>${q}</small>`;
  radar();
+ if(open==='map')drawFullMap();
 }
 
 /* ---------- Main loop ---------- */
@@ -808,27 +1008,73 @@ R.setAnimationLoop(()=>{
  if(open){ix=iz=0}
  const f=yaw, c=Math.cos(f), n=Math.sin(f);
  let mx=c*ix-n*iz, mz=-n*ix-c*iz;
- if(auto&&!open&&!ix&&!iz){
-  const list=auto===1?game.nodes.filter(o=>o.until<now):deer.filter(d=>!d.dead).map(d=>d.g.position);
-  let best=null,bd=80;for(const o of list){const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<bd){bd=d;best=o}}
-  if(best){if(bd>2.5){mx=(best.x-s.x)/bd;mz=(best.z-s.z)/bd}else if(swing<=0)interact()}
+ if(auto&&!open&&!ix&&!iz&&!s.drive&&!s.ride){
+  const wpn=game.activeWeapon();
+  if(auto===1){
+   let best=null,bd=80;
+   for(const o of game.nodes){if(o.until>=now)continue;const d=Math.hypot(o.x-s.x,o.z-s.z);if(d<bd){bd=d;best=o}}
+   if(best){if(bd>2.5){mx=(best.x-s.x)/bd;mz=(best.z-s.z)/bd}else if(swing<=0)interact()}
+  }else{
+   let best=null,bd=140;
+   for(const d of deer){if(d.dead)continue;const dist=Math.hypot(d.g.position.x-s.x,d.g.position.z-s.z);if(dist<bd){bd=dist;best=d}}
+   if(best){
+    const stopDist=wpn.ranged?Math.min(wpn.range*.85,20):2.4;
+    if(bd>stopDist){mx=(best.g.position.x-s.x)/bd;mz=(best.g.position.z-s.z)/bd}
+    else if(swing<=0&&!arrows.some(a=>a.deer===best))interact();
+   }
+  }
  }
- const len=Math.hypot(mx,mz), moving=len>.1, sprint=moving&&!sneak&&game.canSprint()&&(keys.has('ShiftLeft')||Math.hypot(joy.x,joy.y)>.95);
- const top=moving?(s.sail?(s.boat?.k==='boat'?14:8):sneak?3:sprint?14:8)*game.pace()*Math.min(1,len)/len:0, ease=1-Math.exp(-12*dt);
+ const len=Math.hypot(mx,mz), moving=len>.1, onVeh=s.drive||s.ride;
+ const sprint=moving&&!sneak&&!onVeh&&game.canSprint()&&(keys.has('ShiftLeft')||Math.hypot(joy.x,joy.y)>.95);
+ const top=moving?(s.ride?32:s.drive?26:s.sail?(s.boat?.k==='boat'?14:8):sneak?3:sprint?14:8)*(onVeh?1:game.pace())*Math.min(1,len)/len:0;
+ const ease=1-Math.exp(-(s.ride?7:s.drive?5:12)*dt);
  vx+=(mx*top-vx)*ease; vz+=(mz*top-vz)*ease;
- const to={x:s.x+vx*dt,z:s.z+vz*dt}; if(!s.sail)game.collide(to);
+ const to={x:s.x+vx*dt,z:s.z+vz*dt};
+ if(!s.sail)game.collide(to,s.drive?1.6:s.ride?.8:.45);
  if(s.sail?height(to.x,to.z)<-.3:height(to.x,to.z)>-.5){
   const dist=Math.hypot(to.x-s.x,to.z-s.z), slope=dist?(height(s.x,s.z)-height(to.x,to.z))/dist:0;
-  if(sprint&&slope>.35&&Math.random()<dt*.6)game.hurt('sprain');
+  if(!onVeh&&sprint&&slope>.35&&Math.random()<dt*.6)game.hurt('sprain');
   s.x=to.x;s.z=to.z}
- if(moving){const d=Math.atan2(mx,mz)-player.rotation.y; player.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*14)}
+ let turnDiff=0;
+ if(moving){turnDiff=Math.atan2(mx,mz)-player.rotation.y;turnDiff=Math.atan2(Math.sin(turnDiff),Math.cos(turnDiff));player.rotation.y+=turnDiff*Math.min(1,dt*(s.ride?10:s.drive?7:14))}
  if(s.sail&&s.boat){s.boat.x=s.x;s.boat.z=s.z;if(moving)s.boat.ry=player.rotation.y}
- game.tick(dt,sprint&&!s.sail,sneak&&!moving);game.tickFish(now,moving); syncBuilt();
+ if(s.drive&&s.car){s.car.x=s.x;s.car.z=s.z;if(moving)s.car.ry=player.rotation.y}
+ if(s.ride&&s.bike){s.bike.x=s.x;s.bike.z=s.z;if(moving)s.bike.ry=player.rotation.y}
+ game.tick(dt,sprint&&!s.sail&&!onVeh,sneak&&!moving);game.tickFish(now,moving); syncBuilt();
+
+ if(s.car){
+  const cy=height(s.car.x,s.car.z);
+  carG.position.set(s.car.x,cy+(s.drive&&moving?Math.sin(now*18)*.04:0),s.car.z);
+  carG.rotation.y=s.car.ry;
+  const spd=s.drive?Math.hypot(vx,vz):0;
+  carWheels.forEach(w=>w.rotation.x+=spd*dt*1.8);
+  carBeam.intensity=s.drive&&(aiming||s.time<6||s.time>=19)?140:0;
+ }
+ if(s.bike){
+  const by=height(s.bike.x,s.bike.z);
+  bikeG.position.set(s.bike.x,by+(s.ride&&moving?Math.sin(now*22)*.03:0),s.bike.z);
+  bikeG.rotation.y=s.bike.ry;
+  const wantLean=s.ride?clamp(-turnDiff*.45,-.35,.35):0;
+  bikeBody.rotation.z+=(wantLean-bikeBody.rotation.z)*Math.min(1,dt*10);
+  const spd=s.ride?Math.hypot(vx,vz):0;
+  bikeWheels.forEach(w=>w.rotation.x+=spd*dt*2.2);
+  bikeBeam.intensity=s.ride&&(aiming||s.time<6||s.time>=19)?120:0;
+ }
+
+ for(let i=arrows.length-1;i>=0;i--){
+  const a=arrows[i]; a.t+=dt*4.5;
+  if(!a.deer.dead)a.end.set(a.deer.g.position.x,a.deer.g.position.y+1.2,a.deer.g.position.z);
+  a.m.position.lerpVectors(a.start,a.end,Math.min(1,a.t));
+  if(a.t>=1){
+   scene.remove(a.m); arrows.splice(i,1);
+   if(!a.deer.dead)hitDeer(a.deer,a.wpn);
+  }
+ }
 
  vy-=20*dt; jumpY=Math.max(0,jumpY+vy*dt); if(!jumpY)vy=0;
  const gy=s.sail?.3:height(s.x,s.z); player.position.set(s.x,gy+jumpY,s.z);
  swing-=dt;
- const clockTime=now, gait=sprint?'sprint':moving?'walk':'idle', actionTime=swing>0?.8-swing:-1;
+ const clockTime=now, gait=sprint?'sprint':moving?'walk':'idle', actionTime=swing>0?.65-swing:-1;
   const b = Math.sin(clockTime * 2);
   const t = {
     hipY: 0.92, lean: 0.02 + b * 0.015, twist: 0, headX: -b * 0.015, headY: Math.sin(clockTime * 0.55) * 0.3,
@@ -838,21 +1084,21 @@ R.setAnimationLoop(()=>{
   if (gait !== 'idle') {
     const run = gait === 'sprint';
     phase += dt * (run ? 14 : sneak ? 6.5 : 10);
-    const s = Math.sin(phase), c = Math.cos(phase), stride = run ? 0.95 : 0.55;
+    const stepSin = Math.sin(phase), c = Math.cos(phase), stride = run ? 0.95 : 0.55;
     Object.assign(t, {
       hipY: (run ? 0.88 : 0.9) + Math.abs(c) * (run ? 0.09 : 0.04),
-      lean: run ? 0.3 : 0.08, twist: s * (run ? 0.18 : 0.09), headX: run ? -0.18 : -0.03, headY: 0,
-      lLeg: -s * stride, rLeg: s * stride,
+      lean: run ? 0.3 : 0.08, twist: stepSin * (run ? 0.18 : 0.09), headX: run ? -0.18 : -0.03, headY: 0,
+      lLeg: -stepSin * stride, rLeg: stepSin * stride,
       lKnee: 0.1 + Math.max(0, c) * stride * 1.5, rKnee: 0.1 + Math.max(0, -c) * stride * 1.5,
-      lArm: s * stride, rArm: -s * stride * 0.8,
+      lArm: stepSin * stride, rArm: -stepSin * stride * 0.8,
       lElbow: run ? -1.4 : -0.35, rElbow: run ? -1.2 : -0.45
     });
   }
   if (sneak) { t.hipY-=.16; t.lean+=.3; t.lLeg-=.4; t.rLeg-=.4; t.lKnee+=.7; t.rKnee+=.7; }
   if (aiming) Object.assign(t, { lArm: -1.45, lOut: 0.02, lElbow: -0.1, headY: 0 });
   if (actionTime >= 0) {
-    if (actionTime < 0.32) Object.assign(t, { rArm: -2.8, rElbow: -1.1, rOut: -0.35, twist: -0.45, lean: -0.08 });
-    else if (actionTime < 0.55) Object.assign(t, { rArm: -0.7, rElbow: -0.1, rOut: 0.05, twist: 0.5, lean: 0.38 });
+    if (actionTime < 0.25) Object.assign(t, { rArm: -2.8, rElbow: -1.1, rOut: -0.35, twist: -0.45, lean: -0.08 });
+    else if (actionTime < 0.45) Object.assign(t, { rArm: -0.7, rElbow: -0.1, rOut: 0.05, twist: 0.5, lean: 0.38 });
   }
 
   const k = 1 - Math.exp(-(actionTime >= 0 ? 22 : 16) * dt);
@@ -870,9 +1116,11 @@ R.setAnimationLoop(()=>{
   parts.rightLeg.rotation.x = pose.rLeg;
   parts.leftKnee.rotation.x = pose.lKnee;
   parts.rightKnee.rotation.x = pose.rKnee;
- beam.distance=45; beam.intensity=aiming?90:0; M.lens.emissiveIntensity=aiming?3:.4;
- tool.visible=!!s.inv.axe||actionTime>=0;
- player.traverse(o=>{if(o.isMesh)o.visible=mode!==3});
+ beam.distance=45; beam.intensity=aiming&&!onVeh?90:0; M.lens.emissiveIntensity=aiming?3:.4;
+ spearMesh.visible=s.weapon==='spear';
+ bowMesh.visible=s.weapon==='bow';
+ tool.visible=(s.weapon==='fists'&&!!s.inv.axe)||actionTime>=0;
+ player.traverse(o=>{if(o.isMesh)o.visible=mode!==3&&!onVeh});
 
  game.tickBots(dt,now);
  botMeshes.forEach((m,i)=>{const b=game.bots[i], a=b.moving?Math.sin(now*9+i)*.7:0;
@@ -893,7 +1141,7 @@ R.setAnimationLoop(()=>{
  game.nodes.forEach((o,i)=>nodeMesh[i].visible=o.until<now);
  spots.forEach((p,i)=>p.g.scale.setScalar(1+.15*Math.sin(now*3+i)));
  for(const d of deer){
-  if(d.dead){if(now>d.dead){d.dead=0;d.g.visible=true}continue}
+  if(d.dead){if(now>d.dead){d.dead=0;d.hp=80;d.g.visible=true}continue}
   const p=d.g.position, far=Math.hypot(p.x-s.x,p.z-s.z); if(far>250)continue;
   if(far<(sneak?6:18)){d.dir=Math.atan2(p.x-s.x,p.z-s.z);d.t=2}
   d.t-=dt; if(d.t<-4){d.dir+=2.4;d.t=-1}
@@ -912,10 +1160,10 @@ R.setAnimationLoop(()=>{
  rain.visible=s.rain;
  if(s.rain){rain.position.set(s.x,gy,s.z);for(let i=1;i<rp.length;i+=3){rp[i]-=30*dt;if(rp[i]<0)rp[i]+=40}rainGeo.attributes.position.needsUpdate=true}
 
- const eye=player.position.y+(sneak?1.8:2.3), fx=-Math.sin(yaw), fz=-Math.cos(yaw);
- if(mode===0){want.set(s.x-fx*13*zoom,gy+13*zoom,s.z-fz*13*zoom);want.y=Math.max(want.y,height(want.x,want.z)+2);look.set(s.x,gy+1,s.z)}
+ const eye=player.position.y+(onVeh?2.5:sneak?1.8:2.3), fx=-Math.sin(yaw), fz=-Math.cos(yaw), cZoom=onVeh?zoom*1.3:zoom;
+ if(mode===0){want.set(s.x-fx*13*cZoom,gy+13*cZoom,s.z-fz*13*cZoom);want.y=Math.max(want.y,height(want.x,want.z)+2);look.set(s.x,gy+1,s.z)}
  else if(mode===3){want.set(s.x,eye,s.z);look.set(s.x+fx*5,eye-(pitch-.3)*5,s.z+fz*5)}
- else{const d=(mode===1?12:5)*zoom;want.set(s.x-fx*d*Math.cos(pitch),eye+d*Math.sin(pitch),s.z-fz*d*Math.cos(pitch));want.y=Math.max(want.y,height(want.x,want.z)+1);look.set(s.x,eye,s.z)}
+ else{const d=(mode===1?12:5)*cZoom;want.set(s.x-fx*d*Math.cos(pitch),eye+d*Math.sin(pitch),s.z-fz*d*Math.cos(pitch));want.y=Math.max(want.y,height(want.x,want.z)+1);look.set(s.x,eye,s.z)}
  if(snap||mode===3||cam.position.distanceTo(want)>80){cam.position.copy(want);snap=false}else cam.position.lerp(want,1-Math.exp(-10*dt));
  cam.lookAt(look);
 
