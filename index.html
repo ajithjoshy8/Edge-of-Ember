@@ -55,6 +55,7 @@ button{font:inherit;color:inherit;background:#1c1a16b0;border:1px solid #ffffff5
 #plan{left:50%;top:34%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#1c1a16e0;border:1px solid #ffffff50;border-radius:10px;padding:6px 8px;white-space:nowrap}
 #obj{font-size:11px;margin-top:3px;width:calc(215px*var(--s));color:#ffe9a8}
 #wpnBadge{font-size:10px;color:#ffe9a8;margin-top:2px}
+#perf{left:50%;top:2px;transform:translateX(-50%);font-size:10px;background:#000a;padding:1px 6px;border-radius:4px;pointer-events:none!important}
 </style>
 <script>
 const fail=m=>{const e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m};
@@ -70,7 +71,7 @@ addEventListener('unhandledrejection',e=>fail(e.reason));
  <div id="left"><button class="i" data-a="open:journal" aria-label="Journal">📖</button><button class="i" data-a="open:map" aria-label="Map">🗺️</button><button class="i" data-a="fly" id="flyBtn" aria-label="Toggle flight">🕊️</button><button class="i" data-a="whistle" id="whistleBtn" aria-label="Dog whistle">🐕</button><button class="i" data-a="treat" id="treat" aria-label="Treat injury" hidden>🩹</button></div>
  <canvas id="radar" width="256" height="256"></canvas>
  <div id="util"><button class="i" data-a="open:settings" aria-label="Settings">⚙️</button><button class="i" data-a="range" id="range">220</button><button class="i" data-a="unpin" aria-label="Clear pin">📍✕</button></div>
- <div id="info"><button data-a="weather" id="weather"></button><button data-a="skip">+3h</button><button data-a="light" aria-label="Flashlight">🔦</button></div>
+ <div id="info"><button data-a="weather" id="weather"></button><button data-a="skip">+3h</button><button data-a="photo" aria-label="Photo">📷</button><button data-a="light" aria-label="Flashlight">🔦</button></div>
  <div id="right"><button class="i" data-a="open:build" aria-label="Build">🏗️</button><button class="i" data-a="open:craft" aria-label="Craft">🛠️</button><button class="i" data-a="weapon" id="wpnBtn" aria-label="Switch weapon">✋</button></div>
  <div id="joy" aria-label="Movement joystick"><div id="knob"></div></div>
  <button id="auto" data-a="auto">AUTO Off</button>
@@ -90,6 +91,7 @@ addEventListener('unhandledrejection',e=>fail(e.reason));
   <button data-a="dogcmd:heel">🐾 Heel</button>
   <button data-a="dogcmd:stay">🏠 Stay</button>
  </div>
+ <div id="perf" hidden></div>
  <div id="toast"></div>
  <div id="hitPop"></div>
  <div id="plan" hidden><span id="planinfo"></span><button data-a="rot">↻</button><button data-a="confirm">✔ Place</button><button data-a="cancel">✖</button></div>
@@ -138,6 +140,7 @@ const DOCS=[
  {id:'lab1',p:7,dx:-30,dz:-20,t:'Project charter',x:'THE EMBER PROJECT: a self-sustaining beacon network for lost vessels. Phase one, warm ore cores linked by lamp towers. Phase two, a master core at the Outer Reach.'},
  {id:'lab2',p:7,dx:40,dz:10,t:'Incident report',x:'The master core woke early. Every tower lit at once, then dropped. Staff evacuated on schedule. Only the signal loop kept running.'},
  {id:'lab3',p:7,dx:0,dz:50,t:'Recording: Dr. Imara Voss',x:'If someone hears this, the loop is not a threat. It is calling for the last ship home. Someone has to finish the handshake at the Stone.'},
+ {id:'vault',p:7,dx:60,dz:-50,under:true,t:'Recording: Voss, private log',x:'I stayed behind to keep the loop alive. If you found this vault, you are the handshake I was waiting for. Take the supplies. The Stone will answer you.'},
  {id:'truth',p:8,dx:0,dz:25,t:'The Ember Stone',x:'The Stone hums. The radio wakes: Handshake complete. Rescue vessels notified. Coordinates received: South Cove. Rescue will come. You can stay as long as you like.'}];
 const MAIN=[['Gather wood','Gather 8 wood'],['Craft campfire','Build a campfire (5 wood, 2 stone)'],['Reach Summit','Climb to the Radio Mast on the North Peak'],
  ['Repair trawler','Repair the Beached Trawler (15 wood, 8 fiber)'],['Build a boat','Craft a raft (12 wood, 6 fiber)'],
@@ -145,7 +148,9 @@ const MAIN=[['Gather wood','Gather 8 wood'],['Craft campfire','Build a campfire 
  ['Reach Ashen Highlands','Sail north toward the orange beacon'],['Forge an iron axe','Mine ore, then craft an iron axe at a workbench'],
  ['Reach Research Zone','Sail west toward the green beacon'],['Recover lab records','Find two records at the Research Station'],
  ['Reach Outer Reach','Sail southwest toward the pink beacon'],['Learn the truth','Touch the Ember Stone']];
-const SIDE=[['Catch 3 fish','Catch 3 fish'],['Cook a meal','Cook food at a campfire'],['Harvest a crop','Grow and harvest berries'],['Hunt a deer','Hunt a deer']];
+const SIDE=[['Catch 3 fish','Catch 3 fish'],['Cook a meal','Cook food at a campfire'],['Harvest a crop','Grow and harvest berries'],['Hunt a deer','Hunt a deer'],['Photograph 3 landmarks','Photograph 3 landmarks with 📷'],['Study the wild','Fill 5 field guide pages'],['Build a farm','Build a farm plot'],['Craft a spear','Craft a spear at a workbench'],['Crack the vault','Open the vault under the Research Station']];
+const GUIDE={wood:['Pine','Hardy conifers. The wood burns slowly.'],stone:['Grey stone','Hard rock, good for tools and fire rings.'],berry:['Ember berry','Tart red berries. Safe to eat and easy to farm.'],fiber:['Marsh fibre','Strong strands for cord and bandages.'],ore:['Warm ore','Holds heat for days. The Project mined it by the tonne.'],deer:['Red deer','Skittish. Sneaking halves the distance that spooks them.'],rabbit:['Cove rabbit','Fast and small. Your dog can help flush and catch them.'],fish:['Cove fish','They take the bait when the float dips.']};
+const VAULT={x:PLACES[7].x+60,z:PLACES[7].y-40};
 
 /* ---------- Terrain & River functions ---------- */
 const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
@@ -154,9 +159,9 @@ const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i,0,1),v=sm
 const near=(x,z,i,r)=>Math.exp(-((x-PLACES[i].x)**2+(z-PLACES[i].y)**2)/(r*r));
 
 const RIVERS=[
- [[ -950,-520 ],[ -460,-220 ],[ -90,140 ],[ 290,560 ],[ 760,920 ]],
- [[ -780,740 ],[ -320,560 ],[ 120,360 ],[ 540,40 ],[ 930,-340 ]],
- [[ 120,-960 ],[ 80,-420 ],[ -40,40 ],[ -260,520 ],[ -520,960 ]]
+ [[-950,-520],[-460,-220],[-90,140],[290,560],[760,920]],
+ [[-780,740],[-320,560],[120,360],[540,40],[930,-340]],
+ [[120,-960],[80,-420],[-40,40],[-260,520],[-520,960]]
 ].map(pts=>new THREE.CatmullRomCurve3(pts.map(([x,z])=>new V(x,0,z))));
 const RIVER_SAMPLES=RIVERS.map(c=>c.getSpacedPoints(120));
 
@@ -206,7 +211,7 @@ function height(x,z){
 /* ---------- GameServer ---------- */
 class GameServer{
  constructor(){
-  this.s={v:4,docs:[],stats:{fish:0,meat:0,crops:0,cooked:0,boat:0,iron:0},boat:null,sail:false,
+  this.s={v:4,photos:{},guide:[],under:false,storm:false,docs:[],stats:{fish:0,meat:0,crops:0,cooked:0,boat:0,iron:0},boat:null,sail:false,
    car:{x:10,z:938,ry:Math.PI},drive:false,
    bike:{x:-8,z:938,ry:Math.PI},ride:false,
    horse:{x:-18,z:936,ry:Math.PI},canter:false,
@@ -246,7 +251,7 @@ class GameServer{
  spawnBase(){
   const s=this.s;
   const bx=s.base?.set?s.base.x:0, bz=s.base?.set?s.base.z:940;
-  s.sail=false;s.drive=false;s.ride=false;s.canter=false;s.fly=false;s.flyY=0;
+  s.sail=false;s.drive=false;s.ride=false;s.canter=false;s.fly=false;s.flyY=0;s.under=false;
   s.x=bx;s.z=bz;
   if(s.dog){s.dog.x=bx-2.2;s.dog.z=bz+1.8;if(s.dog.mode==='stay'){s.dog.stayX=bx;s.dog.stayZ=bz}}
   this.say(s.base?.set?'Spawned at your Base':'Spawned at South Cove (set a custom Base on the Map)');
@@ -279,10 +284,10 @@ class GameServer{
     tr.until=now+90; tr.hp=3;
     const woodQ=(this.s.inv.ironaxe?6:this.s.inv.axe?4:2)+Math.floor(Math.random()*2);
     const fibQ=1+Math.floor(Math.random()*2);
-    this.s.inv.wood+=woodQ; this.s.inv.fiber+=fibQ;
+    this.s.inv.wood+=woodQ; this.s.inv.fiber+=fibQ; this.note('wood');
     const bonus=tr.kind==='ember'?' +1 ore':tr.kind==='birch'?' +1 berry':'';
-    if(tr.kind==='ember')this.s.inv.ore++;
-    if(tr.kind==='birch')this.s.inv.berry++;
+    if(tr.kind==='ember'){this.s.inv.ore++;this.note('ore')}
+    if(tr.kind==='birch'){this.s.inv.berry++;this.note('berry')}
     this.say(`Chopped ${tr.kind} tree: +${woodQ} wood, +${fibQ} fiber${bonus}`);
     if(this.s.inv.wood>=8)this.mission('Gather wood');
    }else{
@@ -291,7 +296,7 @@ class GameServer{
    return true;
   }
   const n=this.nodes.find(n=>n.until<now&&this.near(n,this.s.inv.ironaxe?8:this.s.inv.axe?6:3.5)); if(!n)return false;
-  n.until=now+60; const q=this.s.inv.ironaxe?5:this.s.inv.axe?3:1; this.s.inv[n.type]+=q; this.say(`+${q} ${n.type}`);
+  n.until=now+60;this.note(n.type); const q=this.s.inv.ironaxe?5:this.s.inv.axe?3:1; this.s.inv[n.type]+=q; this.say(`+${q} ${n.type}`);
   if(!this.s.inv.axe&&(n.type==='stone'||n.type==='berry')&&Math.random()<.1)this.hurt('bleed');
   if(this.s.inv.wood>=8)this.mission('Gather wood'); return true;
  }
@@ -307,17 +312,17 @@ class GameServer{
   const t=need.find(([,m])=>i[m]); if(t)return this.eat(t[1]);
   if(need.length)this.say('Craft a '+need[0][1]+' first');
  }
- line=null; dirty=true;
+ line=null; dirty=true; vault=[0,0,0]; wt;
  catchFish(now){
   const l=this.line;
-  if(l){this.line=null;if(now<l.bite)return this.say('Too soon. The fish swam off');this.s.inv.fish++;this.s.stats.fish++;return this.say('Caught a fish!')}
+  if(l){this.line=null;if(now<l.bite)return this.say('Too soon. The fish swam off');this.s.inv.fish++;this.s.stats.fish++;this.note('fish');return this.say('Caught a fish!')}
   if(this.s.energy<5)return this.say('Too tired to fish');
   this.s.energy-=5;this.line={bite:now+2+Math.random()*3,told:false};this.say('Line cast. Wait for the bite');
  }
  tickFish(now,moving){
   const l=this.line;if(!l)return;
   if(moving){this.line=null;return this.say('You pulled in your line')}
-  if(now>l.bite+1.5){this.line=null;this.say('It got away')}
+  if(now>l.bite+1.5){this.line=null;return this.say('It got away')}
   else if(now>=l.bite&&!l.told){l.told=true;this.say('BITE! Tap ✋ now')}
  }
  craft(k,x,z,rot){
@@ -361,10 +366,12 @@ class GameServer{
   c('Build a boat',s.stats.boat>0);c('Reach Forgotten Island',s.found.includes(5));c('Read two village records',n('village')>=2);
   c('Reach Ashen Highlands',s.found.includes(6));c('Forge an iron axe',s.stats.iron>0);c('Reach Research Zone',s.found.includes(7));
   c('Recover lab records',n('lab')>=2);c('Reach Outer Reach',s.found.includes(8));
+  c('Photograph 3 landmarks',Object.keys(s.photos).length>=3);c('Study the wild',s.guide.length>=5);c('Build a farm',s.built.some(b=>b.k==='farm'&&this.ready(b)));c('Craft a spear',s.inv.spear>0);
   c('Catch 3 fish',s.stats.fish>=3);c('Cook a meal',s.stats.cooked>0);c('Harvest a crop',s.stats.crops>0);c('Hunt a deer',s.stats.meat>0);
  }
  readDoc(d){
   const s=this.s; if(s.docs.includes(d.id))return; s.docs.push(d.id); this.say('Record found: '+d.t);
+  if(d.id==='vault'){const i=s.inv;i.bandage+=3;i.remedy+=2;i.ore+=6;this.mission('Crack the vault');this.say('Supplies recovered: 3 bandages, 2 remedies, 6 ore')}
   if(d.id==='truth'){s.ending=true;this.mission('Learn the truth')}
  }
  launch(ry){
@@ -384,7 +391,7 @@ class GameServer{
   this.say('Steer closer to land and face it');return true;
  }
  enterCar(){
-  const s=this.s; if(!s.car||s.drive||s.ride||s.canter||s.sail||s.fly||!this.near(s.car,7))return false;
+  const s=this.s; if(!s.car||s.drive||s.ride||s.canter||s.sail||s.fly||s.under||!this.near(s.car,7))return false;
   s.drive=true;s.x=s.car.x;s.z=s.car.z;this.say('Driving rover. Tap ✋ to exit');return true;
  }
  exitCar(){
@@ -395,7 +402,7 @@ class GameServer{
   this.say('Stepped out of the rover');return true;
  }
  enterBike(){
-  const s=this.s; if(!s.bike||s.ride||s.drive||s.canter||s.sail||s.fly||!this.near(s.bike,6.5))return false;
+  const s=this.s; if(!s.bike||s.ride||s.drive||s.canter||s.sail||s.fly||s.under||!this.near(s.bike,6.5))return false;
   s.ride=true;s.x=s.bike.x;s.z=s.bike.z;this.say('Riding dirt bike. Tap ✋ to dismount');return true;
  }
  exitBike(){
@@ -406,7 +413,7 @@ class GameServer{
   this.say('Dismounted the bike');return true;
  }
  enterHorse(){
-  const s=this.s; if(!s.horse||s.canter||s.drive||s.ride||s.sail||s.fly||!this.near(s.horse,6.5))return false;
+  const s=this.s; if(!s.horse||s.canter||s.drive||s.ride||s.sail||s.fly||s.under||!this.near(s.horse,6.5))return false;
   s.canter=true;s.x=s.horse.x;s.z=s.horse.z;this.say('Riding horse. Tap ✋ to dismount');return true;
  }
  exitHorse(){
@@ -416,6 +423,15 @@ class GameServer{
   s.x=height(nx,nz)>-.5?nx:s.horse.x; s.z=height(nx,nz)>-.5?nz:s.horse.z;
   this.say('Dismounted the horse');return true;
  }
+ note(k){const s=this.s;if(GUIDE[k]&&!s.guide.includes(k)){s.guide.push(k);this.say('Field guide: '+GUIDE[k][0])}}
+ photoSpot(){const s=this.s;let b=-1,bd=1e9;PLACES.forEach((p,i)=>{const d=Math.hypot(p.x-s.x,p.y-s.z);if(d<(i>4?220:90)&&d<bd){b=i;bd=d}});return b}
+ enter(){const s=this.s;s.under=true;s.fly=false;s.flyY=0;s.x=VAULT.x;s.z=VAULT.z+10;this.vault=[0,0,0];this.say('Down in the vault. Bring all three consoles online. Sneak (🤫) near the sentry')}
+ leave(){const s=this.s;s.under=false;s.x=VAULT.x;s.z=VAULT.z+4;this.say('Back on the surface')}
+ console(i){this.vault[i]=1;const n=this.vault.filter(Boolean).length;this.say(n===3?'All consoles online. The vault door opens':'Console online ('+n+'/3)')}
+ vaultOpen(){return this.vault.every(Boolean)}
+ sentry(x,z,sneak){if(this.s.under&&Math.hypot(this.s.x-x,this.s.z-z)<(sneak?3:7))this.alarm()}
+ alarm(){const s=this.s;s.hp=Math.max(1,s.hp-25);this.leave();this.say('ALARM! The sentry caught you. Sneak (🤫) next time')}
+ weatherTick(dt){const s=this.s;this.wt=(this.wt??120)-dt;if(this.wt<=0){const r=Math.random();s.rain=r>.65;s.storm=r>.92;this.wt=240+Math.random()*240}}
  farmNear(){return this.s.built.find(b=>b.k==='farm'&&this.ready(b)&&this.near(b,5))}
  tend(b){
   const i=this.s.inv;
@@ -486,7 +502,7 @@ class GameServer{
   }else{this.s.x=720;this.s.z=130;this.say('You sail to East Marsh')}
  }
  tick(dt,sprint,resting){
-  this.food(dt);
+  this.food(dt);this.weatherTick(dt);
   for(const b of this.s.built)if(b.p<1&&this.near(b,10)){b.p=Math.min(1,b.p+dt/STRUCT[b.k].t);if(b.p>=1)this.say('Finished building '+b.k)}
   for(const b of this.s.built){
    if(['campfire','shelter','wall','fence','gate','kennel','stable','watchtower'].includes(b.k)){const was=b.hp??100;b.hp=Math.max(0,was-dt*(this.s.rain?.04:.008));if(was>0&&b.hp===0)this.say('Your '+b.k+' is in ruins. Repair it in the Build menu')}
@@ -499,10 +515,10 @@ class GameServer{
   if(s.sprain)s.sprain=Math.max(0,s.sprain-dt*(cosy?3:1));
   if(s.infection>50)down('hp',.4);
   else if(s.infection&&!s.bleed)down('infection',.15);
-  down('warmth',fire?-8:s.rain?.6:s.time<6||s.time>19?.25:-.5);
+  down('warmth',fire?-8:s.storm?1.2:s.rain?.6:s.time<6||s.time>19?.25:-.5);
   const bad=['hunger','thirst','warmth'].filter(k=>!s[k]).length;
   down('hp',bad?bad:s.bleed||s.infection>50?0:-.4);
-  if(!s.hp){Object.assign(s,{x:s.base?.set?s.base.x:0,z:s.base?.set?s.base.z:940,hp:100,energy:60,sail:false,drive:false,ride:false,canter:false,fly:false,flyY:0,bleed:0,sprain:0,infection:0,hunger:60,thirst:60,warmth:80});this.say('You woke up back at your base')}
+  if(!s.hp){Object.assign(s,{x:s.base?.set?s.base.x:0,z:s.base?.set?s.base.z:940,hp:100,energy:60,sail:false,drive:false,ride:false,canter:false,fly:false,flyY:0,under:false,bleed:0,sprain:0,infection:0,hunger:60,thirst:60,warmth:80});this.say('You woke up back at your base')}
   PLACES.forEach((p,i)=>{ if(!s.found.includes(i)&&Math.hypot(p.x-s.x,p.y-s.z)<(i>4?150:30)){s.found.push(i);this.say('Discovery: '+p.n+'. '+p.l);if(i===4)this.mission('Reach Summit')} });
   this.story();
  }
@@ -556,7 +572,9 @@ class GameServer{
   const bs=next.base; next.base=bs&&Number.isFinite(+bs.x)&&Number.isFinite(+bs.z)?{x:+bs.x,z:+bs.z,set:!!bs.set}:{x:0,z:940,set:false};
   const dg=next.dog; next.dog=dg&&Number.isFinite(+dg.x)&&Number.isFinite(+dg.z)?{x:+dg.x,z:+dg.z,ry:+dg.ry||0,barkCd:0,atkCd:0,mode:['hunt','stop','heel','stay'].includes(dg.mode)?dg.mode:'heel',stayX:+dg.stayX||next.base.x,stayZ:+dg.stayZ||next.base.z}:{x:next.x-2,z:next.z+2,ry:0,barkCd:0,atkCd:0,mode:'heel',stayX:next.base.x,stayZ:next.base.z};
   next.weapon=WEAPONS[next.weapon]?next.weapon:'fists';
-  next.ending=!!next.ending;
+  next.ending=!!next.ending; next.storm=!!next.storm&&!!next.rain; next.under=!!next.under&&Math.hypot(next.x-VAULT.x,next.z-VAULT.z)<20;
+  next.guide=(Array.isArray(next.guide)?next.guide:[]).filter(k=>GUIDE[k]);
+  next.photos=Object.fromEntries(Object.entries(next.photos&&typeof next.photos==='object'?next.photos:{}).filter(([k,v])=>PLACES[+k]&&typeof v==='string'&&v.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)));
   next.built=next.built.filter(b=>b&&STRUCT[b.k]&&Number.isFinite(+b.x)&&Number.isFinite(+b.z)).map(b=>({k:b.k,x:+b.x,z:+b.z,rot:+b.rot||0,p:b.p===undefined?1:clamp(+b.p||0,0,1),
    ...(b.k==='farm'&&b.grow!=null&&Number.isFinite(+b.grow)?{grow:Math.max(0,+b.grow)}:{}),hp:b.hp===undefined?undefined:clamp(+b.hp||0,0,100),lv:b.lv===2?2:undefined,
    ...(b.k==='storage'?{inv:Object.fromEntries(Object.keys(base.inv).filter(k=>+b.inv?.[k]>0).map(k=>[k,+b.inv[k]]))}:{})}));
@@ -716,15 +734,18 @@ for(const [x,z] of [[-.12,.3],[.12,.3],[-.12,-.3],[.12,-.3]]){
 }
 
 const dummy=new THREE.Object3D();
+const chunks=[]; let chunkRange=650;
 function scatter(geo,c,count,lift,salt,solid){
- const m=new THREE.InstancedMesh(geo,mat(c),count);
+ const cells=new Map();
  for(let i=0;i<count;i++){
   const x=(hash(i,salt)-.5)*2000,z=(hash(i,salt+1)-.5)*2000,h=height(x,z),k=.7+hash(i,salt+2);
   const clear=!onRoad(x,z,14)&&riverFactor(x,z)<.15;
-  if(solid&&clear&&h>2&&h<70)game.addSolid(x,z,solid*k);
-  dummy.position.set(x,h+lift*k,z);dummy.scale.setScalar(clear&&h>2&&h<70?k:0);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)
+  if(!clear||h<=2||h>=70)continue;
+  if(solid)game.addSolid(x,z,solid*k);
+  dummy.position.set(x,h+lift*k,z);dummy.scale.setScalar(k);dummy.updateMatrix();
+  const key=Math.floor(x/400)+','+Math.floor(z/400),a=cells.get(key)||[];a.push(dummy.matrix.clone());cells.set(key,a);
  }
- m.castShadow=true; scene.add(m);
+ for(const a of cells.values()){const m=new THREE.InstancedMesh(geo,mat(c),a.length);a.forEach((mx,i)=>m.setMatrixAt(i,mx));m.castShadow=true;m.computeBoundingSphere();scene.add(m);chunks.push(m)}
 }
 scatter(new THREE.ConeGeometry(2.2,6,7),0x2f5135,3400,4.2,1);
 scatter(cyl(.35,.45,2.4),0x6b4a2c,3400,1,1,.5);
@@ -805,11 +826,56 @@ const docMarks=DOCS.map(d=>{const g=group(PLACES[d.p].x+d.dx,PLACES[d.p].y+d.dz)
 const boatG=new THREE.Group(),raftG=new THREE.Group(),hullG=new THREE.Group();boatG.add(raftG,hullG);scene.add(boatG);
 for(const x of [-.7,0,.7])add(raftG,cyl(.3,.3,3.2,6),0x9a6a3a,x,.1,0).rotation.x=1.57;
 add(hullG,box(2,.5,5),0x7a4f2c,0,.25,0);add(hullG,box(1.6,.5,1.2),0x7a4f2c,0,.4,2.7);add(hullG,box(2.4,.15,4.2),0x9a6a3a,0,.55,-.3);add(hullG,cyl(.06,.06,4),0xd8cbb0,0,2.5,.6);add(hullG,box(.05,2,1.4),0xe8e0cc,0,2.4,-.1);
+
+// Living sea, clouds, stars
+function waveH(x,z){const t=now,a=s.storm?3.4:s.rain?1.7:1;return a*.12*(Math.sin(x*.06+t*1.2)+.7*Math.sin(z*.05-t*.9)+.4*Math.sin((x+z)*.11+t*1.7))}
+const seaP=new THREE.Mesh(new THREE.PlaneGeometry(500,500,70,70).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2d7590,transparent:true,opacity:.9,flatShading:true}));scene.add(seaP);
+const cloudG=new THREE.Group(),cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,transparent:true,opacity:.8,depthWrite:false});
+const puffs=Array.from({length:14},(_,i)=>{const p=new THREE.Group();for(let k=0;k<3;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(40+hash(i,k)*30,7,5),cloudMat);m.position.set(k*45-45,hash(k,i)*10,hash(i,k+3)*30);m.scale.y=.35;p.add(m)}p.userData={a:hash(i,1)*6.28,r:300+hash(i,2)*1400,y:170+hash(i,3)*60};cloudG.add(p);return p});
+scene.add(cloudG);
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:900},(_,i)=>{const t=hash(i,1)*6.28,u=hash(i,2)*.95+.05,r=Math.sqrt(1-u*u);return [Math.cos(t)*r*1800,u*1800,Math.sin(t)*r*1800]}).flat(),3));
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false,transparent:true,depthWrite:false}));stars.frustumCulled=false;scene.add(stars);
+
+// Underground vault with patrolling sentry
+const CONS=[[-9,-8],[9,-8],[0,6]], scr=[];
+const vg=new THREE.Group();vg.position.set(VAULT.x,-60,VAULT.z);vg.visible=false;scene.add(vg);
+add(vg,box(30,.5,30),0x30363a,0,-.25);
+for(const [w,d,x,z] of [[30,.6,0,-15],[30,.6,0,15],[.6,30,-15,0],[.6,30,15,0]])add(vg,box(w,6,d),0x555c60,x,3,z);
+CONS.forEach(([x,z])=>{add(vg,box(1.4,1.2,.8),0x22302b,x,.6,z);const m=add(vg,box(1.1,.6,.1),0xff3030,x,1.3,z+.45);m.material=new THREE.MeshBasicMaterial({color:0xff3030});scr.push(m)});
+const door=add(vg,box(8,5,.8),0x6a7176,0,2.5,-14.2);add(vg,box(2,2,3),0x777b7e,0,1,12);
+const drone=new THREE.Group();vg.add(drone);add(drone,rock(.6),0x222222);add(drone,rock(.2),0xff3030,0,0,.55).material=new THREE.MeshBasicMaterial({color:0xff3030});
+const beam2=add(drone,new THREE.ConeGeometry(2.7,1.8,12,1,true),0xff3030,0,-.9,0);beam2.material=new THREE.MeshBasicMaterial({color:0xff3030,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false});
+const hatch=spot(2,60,-40);add(hatch,box(3,.3,3),0x2a2f2d,0,.15);add(hatch,new THREE.TorusGeometry(1.7,.08,4,16),0x6ee7b7,0,.35).rotation.x=1.57;
+
+function skyAndSea(){
+ const light=clamp(Math.sin((s.time-6)/12*Math.PI)*1.6+.45,0,1);
+ Snd.env(s.under?0:s.storm?1:s.rain?.5:.15,s.under?0:s.sail?1:clamp(1-height(s.x,s.z)/10,0,1),s.rain&&!s.under?1:0);
+ cloudG.visible=stars.visible=seaP.visible=!s.under;
+ if(s.under)return;
+ cloudG.position.set(s.x,0,s.z);stars.position.set(s.x,0,s.z);
+ puffs.forEach(p=>{const u=p.userData,a=u.a+now*(s.storm?.006:.002);p.position.set(Math.cos(a)*u.r,u.y,Math.sin(a)*u.r)});
+ cloudMat.color.setHSL(0,0,.22+.78*light*(s.storm?.4:s.rain?.65:1));cloudMat.opacity=s.storm?.95:.8;
+ stars.material.opacity=s.rain?0:clamp(1-light*1.8,0,1);
+ seaP.position.set(Math.round(s.x/50)*50,-.05,Math.round(s.z/50)*50);
+ const ps=seaP.geometry.attributes.position,px=seaP.position.x,pz=seaP.position.z;
+ for(let i=0;i<ps.count;i++)ps.setY(i,waveH(px+ps.getX(i),pz+ps.getZ(i)));
+ ps.needsUpdate=true;
+}
+function vaultUpdate(){
+ vg.visible=s.under; if(!s.under)return;
+ scr.forEach((m,i)=>m.material.color.set(game.vault[i]?0x30ff80:0xff3030));
+ door.position.y+=((game.vaultOpen()?-2.6:2.5)-door.position.y)*.05;
+ const dx=11*Math.sin(now*.5),dz=2+10*Math.sin(now*.83);drone.position.set(dx,1.8,dz);
+ game.sentry(VAULT.x+dx,VAULT.z+dz,sneak);
+}
 function islands(){
+ for(const m of chunks)m.visible=Math.hypot(m.boundingSphere.center.x-s.x,m.boundingSphere.center.z-s.z)-m.boundingSphere.radius<chunkRange;
  for(const o of ISL)o.mesh.visible=o.props.visible=Math.hypot(s.x-o.cx,s.z-o.cz)<1500;
- docMarks.forEach((m,i)=>{m.visible=!s.docs.includes(DOCS[i].id);m.rotation.y=now*2;m.children[0].position.y=1.3+Math.sin(now*3+i)*.15});
+ docMarks.forEach((m,i)=>{const d=DOCS[i];m.visible=!s.docs.includes(d.id)&&!!d.under===s.under&&(d.id!=='vault'||game.vaultOpen());m.rotation.y=now*2;m.children[0].position.y=1.3+Math.sin(now*3+i)*.15;if(d.under)m.position.y=-59});
  boatG.visible=!!s.boat;
- if(s.boat){boatG.position.set(s.boat.x,.12+Math.sin(now*1.6)*.08,s.boat.z);boatG.rotation.y=s.boat.ry;raftG.visible=s.boat.k==='raft';hullG.visible=!raftG.visible}
+ if(s.boat){boatG.position.set(s.boat.x,.1+waveH(s.boat.x,s.boat.z)*.8,s.boat.z);boatG.rotation.y=s.boat.ry;raftG.visible=s.boat.k==='raft';hullG.visible=!raftG.visible}
+ skyAndSea();
+ vaultUpdate();
 }
 
 const nodeMesh=game.nodes.map(n=>{const g=group(n.x,n.z);
@@ -1029,10 +1095,26 @@ const rp=new Float32Array(3600).map((_,i)=>hash(i,5)*40-(i%3===1?0:20)), rainGeo
 rainGeo.setAttribute('position',new THREE.BufferAttribute(rp,3));
 const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xbcd8ff,size:.18})); rain.frustumCulled=false; scene.add(rain);
 
+/* ---------- Sound: generated in the browser, no audio files ---------- */
+const Snd=(()=>{
+ let c,mg,nb,wind,wave,rain; const o={muted:false};
+ const noise=(f,type)=>{const s=c.createBufferSource();s.buffer=nb;s.loop=true;const fl=c.createBiquadFilter();fl.type=type;fl.frequency.value=f;const gn=c.createGain();gn.gain.value=0;s.connect(fl);fl.connect(gn);gn.connect(mg);s.start();return gn};
+ o.init=()=>{if(c)return;try{c=new (window.AudioContext||window.webkitAudioContext)();c.resume&&c.resume();mg=c.createGain();mg.gain.value=o.muted?0:.6;mg.connect(c.destination);
+  nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  wind=noise(500,'bandpass');wave=noise(260,'lowpass');rain=noise(3500,'highpass')}catch{c=null}};
+ o.mute=m=>{o.muted=m;if(mg)mg.gain.value=m?0:.6};
+ o.env=(w,sea,r)=>{if(!c)return;wind.gain.value=.03+w*.06;wave.gain.value=sea*(.05+.04*Math.sin(performance.now()/2500));rain.gain.value=r*.05};
+ o.ping=(f=660,t=.08,type='sine',v=.12)=>{if(!c||o.muted)return;const s=c.createOscillator(),gn=c.createGain();s.type=type;s.frequency.value=f;gn.gain.setValueAtTime(v,c.currentTime);gn.gain.exponentialRampToValueAtTime(.001,c.currentTime+t);s.connect(gn);gn.connect(mg);s.start();s.stop(c.currentTime+t)};
+ o.step=()=>o.ping(90+Math.random()*40,.06,'triangle',.08);
+ o.thunder=()=>{if(!c||o.muted)return;const s=c.createBufferSource();s.buffer=nb;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=180;const gn=c.createGain();gn.gain.setValueAtTime(.7,c.currentTime);gn.gain.exponentialRampToValueAtTime(.001,c.currentTime+2.5);s.connect(f);f.connect(gn);gn.connect(mg);s.start()};
+ return o;
+})();
+addEventListener('pointerdown',()=>Snd.init(),{once:true});addEventListener('keydown',()=>Snd.init(),{once:true});
+
 /* ---------- Input and UI ---------- */
 const keys=new Set(), joy={x:0,y:0};
 const modes=['Isometric','Third-person wide','Third-person close','First-person'];
-let lastDoc=null, planK=null, planRot=0, planPos=null, mode=0, yaw=0, pitch=.3, zoom=1, sneak=false, auto=0, vy=0, jumpY=0, range=220, now=0, swing=0, toastT=0, hitT=0, high=true, mapKey='';
+let qmode=0, showPerf=false, shoot=null, bolt=5, flash=0, stepT=0, fpsT=0, fpsN=0, fps=60, lowN=0, lastDoc=null, planK=null, planRot=0, planPos=null, mode=0, yaw=0, pitch=.3, zoom=1, sneak=false, auto=0, vy=0, jumpY=0, range=220, now=0, swing=0, toastT=0, hitT=0, high=true, mapKey='';
 
 function resize(){R.setPixelRatio(high?Math.min(devicePixelRatio,2):1);R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?62:48;cam.updateProjectionMatrix()}
 addEventListener('resize',resize); resize();
@@ -1054,6 +1136,7 @@ function hitPrey(prey,wpn,fromDog=false,isRabbit=false){
   prey.dead=now+60; prey.hp=isRabbit?24:80; prey.g.visible=false;
   for(let i=arrows.length-1;i>=0;i--)if(arrows[i].deer===prey){scene.remove(arrows[i].m);arrows.splice(i,1)}
   const q=isRabbit?Math.max(1,wpn.meat-1):wpn.meat; s.inv.meat+=q; s.inv.fiber+=1; s.stats.meat+=q;
+  game.note(isRabbit?'rabbit':'deer');
   showHit(`KILL -${dmg} (+${q} meat)`);
   game.say(fromDog?`Your dog caught the ${isRabbit?'rabbit':'deer'}! +${q} meat`:`Hunted ${isRabbit?'rabbit':'deer'} with ${wpn.name}! +${q} meat, +1 fiber`);
  }else{
@@ -1073,7 +1156,7 @@ function setDogCmd(cmd){
 }
 
 function toggleFly(){
- if(s.sail||s.drive||s.ride||s.canter){game.say('Exit your vehicle or mount before flying');return}
+ if(s.sail||s.drive||s.ride||s.canter||s.under){game.say('Exit your vehicle, mount, or vault before flying');return}
  s.fly=!s.fly;
  if(s.fly)s.flyY=Math.max(6,s.flyY);
  else s.flyY=0;
@@ -1105,7 +1188,11 @@ function interact(){
   game.say(`Looted ${wreck.name}: +${lootWood} wood, +${lootFiber} fiber${extra}`);
   return;
  }
- const doc=DOCS.find(d=>!s.docs.includes(d.id)&&game.near({x:PLACES[d.p].x+d.dx,z:PLACES[d.p].y+d.dz},3.5));if(doc){game.readDoc(doc);lastDoc=doc;show('doc');return}
+ const doc=DOCS.find(d=>!s.docs.includes(d.id)&&!!d.under===s.under&&(d.id!=='vault'||game.vaultOpen())&&game.near({x:PLACES[d.p].x+d.dx,z:PLACES[d.p].y+d.dz},3.5));if(doc){game.readDoc(doc);lastDoc=doc;show('doc');return}
+ if(!s.under&&game.near(VAULT,3.5)){game.enter();return}
+ if(s.under){const c=CONS.findIndex((p,i)=>!game.vault[i]&&game.near({x:VAULT.x+p[0],z:VAULT.z+p[1]},3));
+  if(c>=0){game.console(c);return}
+  if(game.near({x:VAULT.x,z:VAULT.z+12},3.5)){game.leave();return}}
  const farm=game.farmNear();if(farm){game.tend(farm);return}
  if(game.camp())return;
  if(swing>0&&!game.line)return; swing=.65;
@@ -1191,8 +1278,9 @@ function drawFullMap(force=false){
 
 const ITEMS={wood:'Building material',stone:'Building material',fiber:'Plant fibre for repairs and shelter',berry:'Food, +12 hunger',water:'Drink, +35 thirst',meat:'Raw. Cook it at a campfire',fish:'Raw. Cook it at a campfire',cooked:'Meal, +45 hunger',axe:'Longer reach and triple yield',workbench:'Placeable. Open Build (B)',storage:'Placeable loot box. Open Build (B)',ore:'Warm ore from the Ashen Highlands',ironaxe:'Reach 9, yields 5 per node',raft:'Slow. Face the water and tap ✋ to launch',boat:'Fast. Face the water and tap ✋ to launch',bandage:'Stops bleeding',remedy:'Cures infection',splint:'Fixes a sprain',spear:'Melee weapon: 42 dmg, 8.5m reach, +3 meat. Needs workbench',bow:'Ranged weapon: 55 dmg, 28m arrow shot, +4 meat. Needs workbench'};
 const panel={
- journal:()=>'<h3>Main story</h3>'+MAIN.map(([n,d])=>`<p>${s.done.includes(n)?'✅':'⬜'} ${d}</p>`).join('')+(s.ending?'<p><b>The signal is sent. Rescue is coming, and the islands are yours.</b></p>':'')+'<h3>Side missions</h3>'+SIDE.map(([n,d])=>`<p>${s.done.includes(n)?'✅':'⬜'} ${d}</p>`).join('')+'<h3>Records</h3>'+(s.docs.map(id=>{const d=DOCS.find(x=>x.id===id);return d?`<p><b>${d.t}</b><br>${d.x}</p>`:''}).join('')||'<p>None found yet.</p>')+'<h3>Discoveries</h3>'+PLACES.map((p,i)=>`<p>${s.found.includes(i)?'<b>'+p.n+'</b>: '+p.l:'Undiscovered'}</p>`).join(''),
- doc:()=>lastDoc?`<h3>${lastDoc.t}</h3><p>${lastDoc.x}</p>`:'',
+ journal:()=>'<h3>Main story</h3>'+MAIN.map(([n,d])=>`<p>${s.done.includes(n)?'✅':'⬜'} ${d}</p>`).join('')+(s.ending?'<p><b>The signal is sent. Rescue is coming, and the islands are yours.</b></p>':'')+'<h3>Side missions</h3>'+SIDE.map(([n,d])=>`<p>${s.done.includes(n)?'✅':'⬜'} ${d}</p>`).join('')+'<h3>Records</h3>'+(s.docs.map(id=>{const d=DOCS.find(x=>x.id===id);return d?`<p><b>${d.t}</b><br>${d.x}</p>${/^Recording/.test(d.t)?`<button data-a="speak:${d.id}">▶ Play recording</button>`:''}`:''}).join('')||'<p>None found yet.</p>')+'<h3>Field guide</h3>'+(s.guide.map(k=>`<p><b>${GUIDE[k][0]}</b>: ${GUIDE[k][1]}</p>`).join('')||'<p>Gather, hunt and fish to fill it in.</p>')+'<h3>Photos</h3>'+(Object.entries(s.photos).map(([i,u])=>`<p><b>${PLACES[i].n}</b><br><img src="${u}" style="width:100%;border-radius:6px"></p>`).join('')||'<p>Stand near a landmark and tap 📷.</p>')+'<h3>Discoveries</h3>'+PLACES.map((p,i)=>`<p>${s.found.includes(i)?'<b>'+p.n+'</b>: '+p.l:'Undiscovered'}</p>`).join(''),
+ selftest:()=>runSelfTest(),
+ doc:()=>lastDoc?`<h3>${lastDoc.t}</h3><p>${lastDoc.x}</p>${/^Recording/.test(lastDoc.t)?`<button data-a="speak:${lastDoc.id}">▶ Play recording</button>`:''}`:'',
  map:()=>{
   const bx=s.base?.set?s.base.x:0, bz=s.base?.set?s.base.z:940;
   const distBase=Math.round(Math.hypot(bx-s.x,bz-s.z));
@@ -1203,11 +1291,11 @@ const panel={
  },
  bag:()=>'<h3>Backpack & Weapons</h3>'+game.ownedWeapons().map(k=>`<button data-a="equip:${k}">${s.weapon===k?'✅ ':''}${WEAPONS[k].icon} ${WEAPONS[k].name} (${WEAPONS[k].dmg} dmg · ${WEAPONS[k].range}m)</button>`).join('')+(Object.entries(s.inv).filter(([,q])=>q).map(([k,q])=>`<p><b>${k} × ${q}</b><br>${ITEMS[k]}</p>${['berry','cooked','water','meat','fish','bandage','remedy','splint'].includes(k)?`<button data-a="eat:${k}">Use 1</button>`:''}<button data-a="drop:${k}">Discard 1</button>`).join('')||'<p>Empty. Gather something with ✋.</p>'),
  craft:()=>'<h3>Craft</h3>'+Object.entries(RECIPES).filter(([k])=>!STRUCT[k]).map(([k,n])=>`<button data-a="craft:${k}">${k}: ${Object.entries(n).map(([r,q])=>q+' '+r).join(', ')}</button>`).join(''),
- build:()=>'<h3>Base Build (Last Day on Earth)</h3>'+Object.keys(STRUCT).map(k=>`<button data-a="plan:${k}">${k}: ${Object.entries(RECIPES[k]).map(([r,q])=>q+' '+r).join(', ')}</button>`).join('')+'<p>Stand where you want it, rotate, then place. Stay close while it builds.</p>'+s.built.map((b,i)=>!game.near(b,8)?'':`<p><b>${b.k}</b> lv${b.lv||1} · ${Math.round(b.hp??100)}%${b.hp===0?' (ruined)':''}</p>`+((b.hp??100)<100?`<button data-a="mend:${i}">Repair (2 wood, 2 fiber)</button>`:'')+(['campfire','shelter','watchtower'].includes(b.k)&&b.lv!==2?`<button data-a="upgrade:${i}">Upgrade (${UP.wood} wood, ${UP.stone} stone)</button>`:'')+`<button data-a="dismantle:${i}">Dismantle (refund half)</button>`).join(''),
+ build:()=>'<h3>Base Build</h3>'+Object.keys(STRUCT).map(k=>`<button data-a="plan:${k}">${k}: ${Object.entries(RECIPES[k]).map(([r,q])=>q+' '+r).join(', ')}</button>`).join('')+'<p>Stand where you want it, rotate, then place. Stay close while it builds.</p>'+s.built.map((b,i)=>!game.near(b,8)?'':`<p><b>${b.k}</b> lv${b.lv||1} · ${Math.round(b.hp??100)}%${b.hp===0?' (ruined)':''}</p>`+((b.hp??100)<100?`<button data-a="mend:${i}">Repair (2 wood, 2 fiber)</button>`:'')+(['campfire','shelter','watchtower'].includes(b.k)&&b.lv!==2?`<button data-a="upgrade:${i}">Upgrade (${UP.wood} wood, ${UP.stone} stone)</button>`:'')+`<button data-a="dismantle:${i}">Dismantle (refund half)</button>`).join(''),
  crate:()=>{const c=game.crateNear();if(!c)return '<p>No loot box nearby.</p>';const l=o=>Object.entries(o).filter(([k,q])=>q>0&&ITEMS[k]);
   return '<h3>Base Loot Box</h3>'+(l(c.inv).map(([k,q])=>`<button data-a="take:${k}">Take 1 ${k} (${q})</button>`).join('')||'<p>Empty</p>')+'<h3>Your backpack</h3>'+l(s.inv).map(([k,q])=>`<button data-a="store:${k}">Store 1 ${k} (${q})</button>`).join('')},
  backup:()=>`<h3>Export or import</h3><p>Copy this text somewhere safe. To restore, paste it here and tap Import.</p><textarea id="code" rows="6">${JSON.stringify(game.pack()).replace(/</g,'&lt;')}</textarea><button data-a="copy">Copy</button><button data-a="import">Import</button>`,
- settings:()=>`<h3>Settings</h3><button data-a="quality">Quality: ${high?'High':'Eco'}</button><button data-a="save">Save now</button><button data-a="restore:bak">Restore previous autosave</button><button data-a="restore:session">Restore start of this session</button><button data-a="open:backup">Export or import save</button><button data-a="full">Request landscape</button>`
+ settings:()=>`<h3>Settings</h3><button data-a="quality">Quality: ${['Auto','High','Eco'][qmode]}</button><button data-a="sound">Sound: ${Snd.muted?'Off':'On'}</button><button data-a="perf">Performance overlay: ${showPerf?'On':'Off'}</button><button data-a="selftest">Run self-test</button><button data-a="save">Save now</button><button data-a="restore:bak">Restore previous autosave</button><button data-a="restore:session">Restore start of this session</button><button data-a="open:backup">Export or import save</button><button data-a="full">Request landscape</button>`
 };
 let open='';
 const show=k=>{
@@ -1242,15 +1330,18 @@ const actions={
  sneak:()=>{if(s.fly){s.flyY=Math.max(0,s.flyY-6);if(s.flyY<=0){s.fly=false;$('flyBtn').style.borderColor='#ffffff50'}return}sneak=!sneak;$('sneak').textContent=sneak?'Sneak':'Stand'},
  auto:()=>{auto=(auto+1)%3;$('auto').textContent='AUTO '+['Off','Gather','Hunt'][auto]},
  range:()=>{range=range===220?450:range===450?800:220;$('range').textContent=range},
- unpin:()=>s.pin=null, weather:()=>s.rain=!s.rain, skip:()=>s.time=(s.time+3)%24,
+ unpin:()=>s.pin=null, weather:()=>{if(!s.rain)s.rain=true;else if(!s.storm)s.storm=true;else s.rain=s.storm=false;game.wt=300}, skip:()=>s.time=(s.time+3)%24,
  use:k=>game.use(k), craft:k=>{show('');if(STRUCT[k]){planK=k;planRot=0}else game.craft(k)},
  plan:k=>{show('');planK=k;planRot=0}, rot:()=>planRot=(planRot+1)%8, cancel:()=>planK=null,
  confirm:()=>{if(planK&&planPos&&!game.place(planK,planPos.x,planPos.z,planPos.rot))planK=null},
  take:k=>{game.stash(k,-1);show('crate')}, store:k=>{game.stash(k,1);show('crate')}, dismantle:i=>{game.dismantle(+i);show('build')}, mend:i=>{game.mend(+i);show('build')}, upgrade:i=>{game.upgrade(+i);show('build')},
  place:k=>{const y=player.rotation.y;game.craft(k,s.x+Math.sin(y)*3,s.z+Math.cos(y)*3,0)},
  home:()=>{game.spawnBase();$('flyBtn').style.borderColor='#ffffff50';snap=true;if(open==='map')show('')},
- go:i=>{if(+i&&!s.found.includes(+i))return;s.drive=false;s.ride=false;s.canter=false;s.sail=false;s.fly=false;s.flyY=0;s.x=PLACES[i].x;s.z=PLACES[i].y-16;snap=true;show('')},
- quality:()=>{high=!high;sun.castShadow=high;resize();show('settings')},
+ go:i=>{if(+i&&!s.found.includes(+i))return;s.drive=false;s.ride=false;s.canter=false;s.sail=false;s.fly=false;s.flyY=0;s.under=false;s.x=PLACES[i].x;s.z=PLACES[i].y-16;snap=true;show('')},
+ quality:()=>{qmode=(qmode+1)%3;applyQ(qmode!==2);savePrefs();show('settings')},
+ sound:()=>{Snd.mute(!Snd.muted);savePrefs();show('settings')}, perf:()=>{showPerf=!showPerf;$('perf').hidden=!showPerf;show('settings')}, selftest:()=>show('selftest'),
+ photo:()=>{const i=game.photoSpot();if(i<0)return game.say('Get closer to a landmark first');shoot=i},
+ speak:id=>{const d=DOCS.find(x=>x.id===id)||lastDoc;try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(d.x))}catch{game.say('Audio playback is not available here')}},
  save:()=>game.say(game.save()?'Saved':'Saving is blocked here'),
  restore:k=>{if(game.load('ember.v4.'+k)){rebuild();game.say('Backup restored')}else game.say('No backup yet')},
  copy:async()=>{try{await navigator.clipboard.writeText($('code').value);game.say('Copied')}catch{$('code').select();game.say('Select the text and copy it')}},
@@ -1323,11 +1414,11 @@ function hud(){
  $('wpnBtn').textContent=w.icon;
  $('needs').innerHTML=[['stamina','#e8c84a'],['energy','#a57be0'],['hunger','#d98a3a'],['thirst','#48a8e0'],['warmth','#e8604a']].map(([k,c])=>`<div class="bar" title="${k}"><i style="width:${s[k]}%;background:${c}"></i></div>`).join('');
  const z=PLACES.reduce((a,p)=>Math.hypot(p.x-s.x,p.y-s.z)<Math.hypot(a.x-s.x,a.y-s.z)?p:a);
- $('zone').textContent=' · '+z.z;
+ $('zone').textContent=' · '+(s.under?'Research Vault':z.z);
  $('treat').hidden=!(s.bleed||s.sprain||s.infection);
  $('obj').textContent='📍 '+(MAIN.find(([n])=>!s.done.includes(n))?.[1]||'Story complete. Explore freely');
- $('buffs').textContent=(s.fly?'🕊️':'')+(s.canter?'🐎':'')+(s.ride?'🏍️':'')+(s.drive?'🚙':'')+(s.sail?'⛵':'')+'🐕'+(s.bleed?'🩸':'')+(s.sprain?'🦵':'')+(s.infection?'🤒':'')+(s.energy<25?'😴':'')+(s.pot?s.pot.t>0?'🍳':'🍽️':'')+(sneak?'🤫':'')+(s.inv.axe?'🪓':'')+(s.rain?'💧':'')+(s.built.some(b=>b.k==='campfire'&&game.near(b,9))?'🔥':'');
- $('weather').textContent=`${s.rain?'🌧':s.time<6||s.time>=19?'🌙':'☀️'} ${String(s.time|0).padStart(2,'0')}:00`;
+ $('buffs').textContent=(s.fly?'🕊️':'')+(s.canter?'🐎':'')+(s.ride?'🏍️':'')+(s.drive?'🚙':'')+(s.sail?'⛵':'')+'🐕'+(s.bleed?'🩸':'')+(s.sprain?'🦵':'')+(s.infection?'🤒':'')+(s.energy<25?'😴':'')+(s.pot?s.pot.t>0?'🍳':'🍽️':'')+(sneak?'🤫':'')+(s.inv.axe?'🪓':'')+(s.storm?'⛈':s.rain?'💧':'')+(s.built.some(b=>b.k==='campfire'&&game.near(b,9))?'🔥':'');
+ $('weather').textContent=`${s.storm?'⛈':s.rain?'🌧':s.time<6||s.time>=19?'🌙':'☀️'} ${String(s.time|0).padStart(2,'0')}:00`;
  const i=s.inv;
  $('bag').innerHTML=`🎒<div style="font-size:9px">${Object.values(i).reduce((a,b)=>a+(Number(b)||0),0)}</div>`;
  for(const [id,icon,q] of [['food','🍖',i.cooked+i.berry],['water','💧',i.water],['campfire','🔥',Math.min(i.wood/5,i.stone/2)|0],['shelter','⛺',Math.min(i.wood/12,i.fiber/6)|0]])$(id).innerHTML=icon+`<small>${q}</small>`;
@@ -1336,10 +1427,32 @@ function hud(){
 }
 
 /* ---------- Main loop ---------- */
-const clock=new THREE.Clock(), look=new V(), want=new V(), day=new THREE.Color(0x9fc8df), night=new THREE.Color(0x263a5c), grey=new THREE.Color(0x66737c);
-let vx=0, vz=0, slow=0, saveT=0, snap=true;
+function applyQ(h){high=h;sun.castShadow=h;scene.fog.far=h?600:350;grass.count=h?900:300;chunkRange=h?650:380;resize()}
+function savePrefs(){try{localStorage.setItem('ember.prefs',JSON.stringify({q:qmode,m:Snd.muted}))}catch{}}
+try{const p=JSON.parse(localStorage.getItem('ember.prefs'));if(p){qmode=p.q|0;Snd.mute(!!p.m)}}catch{}
+applyQ(qmode!==2);
+function runSelfTest(){
+ const out=[],t=(n,f)=>{try{out.push([n,!!f()])}catch(e){out.push([n+' ('+e.message+')',false])}};
+ const a=new GameServer();a.blank=JSON.stringify(a.s);a.s.inv.wood=7;a.s.built.push({k:'campfire',x:5,z:940,p:1,rot:0});a.s.docs.push('village1');
+ const b=new GameServer();b.blank=a.blank;
+ t('Save survives a round trip',()=>{const j=JSON.parse(JSON.stringify(a.pack()));if(!b.valid(j))return false;b.apply(j);return b.s.inv.wood===7&&b.s.built.length===1&&b.s.docs[0]==='village1'});
+ t('Damaged saves are rejected',()=>!b.valid(null)&&!b.valid({v:3})&&!b.valid({v:4,x:NaN,z:0,inv:{},built:[],found:[],done:[]}));
+ t('Bad numbers are repaired on import',()=>{b.apply({v:4,x:1,z:1,hp:NaN,inv:{wood:-5},built:[],found:[],done:[]});return Number.isFinite(b.s.hp)&&b.s.inv.wood===0});
+ t('Terrain heights are valid everywhere',()=>[[0,0],[0,940],[750,80],[-750,0],[0,-750],...ISL.map(o=>[o.cx,o.cz])].every(([x,z])=>Number.isFinite(height(x,z))));
+ t('Cannot build in water',()=>a.check('campfire',0,1100)!=='');
+ t('Browser storage works',()=>{localStorage.setItem('ember.t','1');localStorage.removeItem('ember.t');return true});
+ t('WebGL2 available',()=>R.capabilities.isWebGL2);
+ t('Audio supported',()=>!!(window.AudioContext||window.webkitAudioContext));
+ return '<h3>Self-test</h3>'+out.map(([n,ok])=>`<p>${ok?'✅':'❌'} ${n}</p>`).join('')+`<p>Screen ${innerWidth}×${innerHeight} at ${devicePixelRatio}x · ${fps.toFixed(0)} fps · ${R.info.render.calls} draws</p>`;
+}
+const clock=new THREE.Clock(), look=new V(), want=new V(), day=new THREE.Color(0x9fc8df), night=new THREE.Color(0x263a5c), grey=new THREE.Color(0x66737c), storm=new THREE.Color(0x3a444e);
+let vx=0, vz=0, slow=0, saveT=0, stepT=0, fpsT=0, fpsN=0, fps=60, lowN=0, bolt=5, flash=0, shoot=null, snap=true;
 R.setAnimationLoop(()=>{
  const dt=Math.min(clock.getDelta(),.05); now+=dt;
+ fpsT+=dt;fpsN++;
+ if(fpsT>=2){fps=fpsN/fpsT;fpsT=fpsN=0;
+  if(qmode===0&&high&&now>8&&fps<35){if(++lowN>=2){applyQ(false);game.say('Graphics lowered to keep the game smooth')}}else lowN=0;
+  if(showPerf)$('perf').textContent=`${fps.toFixed(0)} fps · ${R.info.render.calls} draws · ${(R.info.render.triangles/1000).toFixed(0)}k tris · ${high?'high':'eco'}`}
  let ix=joy.x+(keys.has('KeyD')||keys.has('ArrowRight'))-(keys.has('KeyA')||keys.has('ArrowLeft'));
  let iz=-joy.y+(keys.has('KeyW')||keys.has('ArrowUp'))-(keys.has('KeyS')||keys.has('ArrowDown'));
  if(open){ix=iz=0}
@@ -1368,17 +1481,19 @@ R.setAnimationLoop(()=>{
  const ease=1-Math.exp(-(s.fly?8:s.ride?7:s.canter?6:s.drive?5:12)*dt);
  vx+=(mx*top-vx)*ease; vz+=(mz*top-vz)*ease;
  const to={x:s.x+vx*dt,z:s.z+vz*dt};
- if(!s.sail&&!s.fly)game.collide(to,s.drive?1.6:s.ride?.8:s.canter?.7:.45);
- if(s.fly||s.sail?height(to.x,to.z)<-.3:height(to.x,to.z)>-.5){
+ if(!s.sail&&!s.fly&&!s.under)game.collide(to,s.drive?1.6:s.ride?.8:s.canter?.7:.45);
+ if(s.under||s.fly||s.sail?height(to.x,to.z)<-.3:height(to.x,to.z)>-.5){
   const dist=Math.hypot(to.x-s.x,to.z-s.z), slope=dist?(height(s.x,s.z)-height(to.x,to.z))/dist:0;
-  if(!onVeh&&!s.fly&&sprint&&slope>.35&&Math.random()<dt*.6)game.hurt('sprain');
+  if(!onVeh&&!s.fly&&!s.under&&sprint&&slope>.35&&Math.random()<dt*.6)game.hurt('sprain');
   s.x=to.x;s.z=to.z}
+ if(s.under){s.x=clamp(s.x,VAULT.x-13,VAULT.x+13);s.z=clamp(s.z,VAULT.z-14,VAULT.z+13)}
  if(s.fly){
   if(keys.has('Space'))s.flyY=clamp(s.flyY+14*dt,0,90);
   if(keys.has('KeyC')||keys.has('ShiftLeft'))s.flyY=Math.max(0,s.flyY-14*dt);
  }
  let turnDiff=0;
  if(moving){turnDiff=Math.atan2(mx,mz)-player.rotation.y;turnDiff=Math.atan2(Math.sin(turnDiff),Math.cos(turnDiff));player.rotation.y+=turnDiff*Math.min(1,dt*(s.ride?10:s.drive?7:14))}
+ if(moving&&!s.sail&&!onVeh&&!s.fly&&!jumpY&&(stepT-=dt)<0){Snd.step();stepT=sprint?.25:sneak?.6:.4}
  if(s.sail&&s.boat){s.boat.x=s.x;s.boat.z=s.z;if(moving)s.boat.ry=player.rotation.y}
  if(s.drive&&s.car){s.car.x=s.x;s.car.z=s.z;if(moving)s.car.ry=player.rotation.y}
  if(s.ride&&s.bike){s.bike.x=s.x;s.bike.z=s.z;if(moving)s.bike.ry=player.rotation.y}
@@ -1386,10 +1501,16 @@ R.setAnimationLoop(()=>{
  game.tick(dt,sprint&&!s.sail&&!onVeh,sneak&&!moving);game.tickFish(now,moving); syncBuilt();
 
  const bx=s.base?.set?s.base.x:0, bz=s.base?.set?s.base.z:940;
+ baseBeacon.visible=!s.under;
  baseBeacon.position.set(bx,height(bx,bz),bz);
  baseRing.rotation.z=now*.8;
 
- if(s.car){
+ carG.visible=!s.under&&!!s.car;
+ bikeG.visible=!s.under&&!!s.bike;
+ horseG.visible=!s.under&&!!s.horse;
+ dogG.visible=!s.under&&!!s.dog;
+
+ if(s.car&&!s.under){
   const cy=height(s.car.x,s.car.z);
   carG.position.set(s.car.x,cy+(s.drive&&moving?Math.sin(now*18)*.04:0),s.car.z);
   carG.rotation.y=s.car.ry;
@@ -1397,7 +1518,7 @@ R.setAnimationLoop(()=>{
   carWheels.forEach(w=>w.rotation.x+=spd*dt*1.8);
   carBeam.intensity=s.drive&&(aiming||s.time<6||s.time>=19)?140:0;
  }
- if(s.bike){
+ if(s.bike&&!s.under){
   const by=height(s.bike.x,s.bike.z);
   bikeG.position.set(s.bike.x,by+(s.ride&&moving?Math.sin(now*22)*.03:0),s.bike.z);
   bikeG.rotation.y=s.bike.ry;
@@ -1407,7 +1528,7 @@ R.setAnimationLoop(()=>{
   bikeWheels.forEach(w=>w.rotation.x+=spd*dt*2.2);
   bikeBeam.intensity=s.ride&&(aiming||s.time<6||s.time>=19)?120:0;
  }
- if(s.horse){
+ if(s.horse&&!s.under){
   const nearStable=s.built.some(b=>b.k==='stable'&&game.ready(b)&&Math.hypot(b.x-s.horse.x,b.z-s.horse.z)<10);
   const hy=height(s.horse.x,s.horse.z)+(nearStable?.18:0);
   const gSwing=s.canter&&moving?Math.sin(now*16)*.55:0;
@@ -1418,8 +1539,8 @@ R.setAnimationLoop(()=>{
   horseNeck.rotation.x=.42+(s.canter&&moving?Math.sin(now*16)*.08:0);
  }
 
- // Dog pet follow + whistle command (hunt / stop / heel / stay) + hunt assist
- if(s.dog){
+ // Dog pet follow + whistle command + hunt assist
+ if(s.dog&&!s.under){
   s.dog.barkCd=Math.max(0,(s.dog.barkCd||0)-dt);
   s.dog.atkCd=Math.max(0,(s.dog.atkCd||0)-dt);
   const modeD=s.dog.mode||'heel';
@@ -1468,7 +1589,7 @@ R.setAnimationLoop(()=>{
  }
 
  vy-=20*dt; jumpY=s.fly?0:Math.max(0,jumpY+vy*dt); if(!jumpY)vy=0;
- const gy=s.sail?.3:height(s.x,s.z);
+ const gy=s.sail?.3+waveH(s.x,s.z):s.under?-60:height(s.x,s.z);
  player.position.set(s.x,gy+jumpY+(s.fly?s.flyY:0)+(s.canter?.75:0),s.z);
  swing-=dt;
  const clockTime=now, gait=sprint?'sprint':moving?'walk':'idle', actionTime=swing>0?.65-swing:-1;
@@ -1523,26 +1644,28 @@ R.setAnimationLoop(()=>{
 
  game.tickBots(dt,now);
  botMeshes.forEach((m,i)=>{const b=game.bots[i], a=b.moving?Math.sin(now*9+i)*.7:0;
+  m.g.visible=!s.under;
   m.g.position.set(b.x,height(b.x,b.z),b.z); m.g.rotation.y=b.ry;
   m.p('leftLeg').rotation.x=-a; m.p('rightLeg').rotation.x=a; m.p('leftArm').rotation.x=a;
   m.p('rightArm').rotation.x=b.work>0?-2.4*Math.abs(Math.sin(b.work*6)):-a;
  });
  islands();
  growGrass(s.x,s.z);
- builtMeshes.forEach((m,i)=>{const b=s.built[i];m.scale.y=b&&b.p<1?.25+.75*b.p:1;if(b){m.rotation.z=b.hp===0?.2:0;const c=m.userData.crop;if(c){c.visible=b.grow!=null;c.scale.setScalar(.25+.75*Math.min(1,(b.grow||0)/GROW))}}});
- for(const k in ghosts)ghosts[k].visible=k===planK;
+ builtMeshes.forEach((m,i)=>{const b=s.built[i];m.visible=!s.under;m.scale.y=b&&b.p<1?.25+.75*b.p:1;if(b){m.rotation.z=b.hp===0?.2:0;const c=m.userData.crop;if(c){c.visible=b.grow!=null;c.scale.setScalar(.25+.75*Math.min(1,(b.grow||0)/GROW))}}});
+ for(const k in ghosts)ghosts[k].visible=k===planK&&!s.under;
  $('plan').hidden=!planK||!!open;
  if(planK){const y=player.rotation.y,px=Math.round((s.x+Math.sin(y)*3.5)*2)/2,pz=Math.round((s.z+Math.cos(y)*3.5)*2)/2,why=game.check(planK,px,pz);
   planPos={x:px,z:pz,rot:planRot*Math.PI/4};
   Object.assign(ghosts[planK].position,{x:px,y:height(px,pz),z:pz});ghosts[planK].rotation.y=planPos.rot;
   ghostMat.color.set(why?0xff4a3a:0x5aff7a);$('planinfo').textContent=planK+': '+(why||'OK to place')}
  fishing();
- game.trees.forEach((t,i)=>{treeMeshes[i].visible=t.until<now});
- game.wrecks.forEach((w,i)=>{const g=wreckMeshes[i];g.visible=w.until<now;g.children[2].rotation.y=now*1.5});
- game.nodes.forEach((o,i)=>nodeMesh[i].visible=o.until<now);
+ game.trees.forEach((t,i)=>{treeMeshes[i].visible=!s.under&&t.until<now});
+ game.wrecks.forEach((w,i)=>{const g=wreckMeshes[i];g.visible=!s.under&&w.until<now;g.children[2].rotation.y=now*1.5});
+ game.nodes.forEach((o,i)=>nodeMesh[i].visible=!s.under&&o.until<now);
  spots.forEach((p,i)=>p.g.scale.setScalar(1+.15*Math.sin(now*3+i)));
  for(const d of deer){
   if(d.dead){if(now>d.dead){d.dead=0;d.hp=80;d.g.visible=true}continue}
+  d.g.visible=!s.under;
   if(d.flash>0){d.flash-=dt;d.g.scale.set(1.15,.9,1.15)}else d.g.scale.set(1,1,1);
   const p=d.g.position, far=Math.hypot(p.x-s.x,p.z-s.z); if(far>250)continue;
   if(far<(sneak?6:18)){d.dir=Math.atan2(p.x-s.x,p.z-s.z);d.t=2}
@@ -1553,6 +1676,7 @@ R.setAnimationLoop(()=>{
  }
  for(const r of rabbits){
   if(r.dead){if(now>r.dead){r.dead=0;r.hp=24;r.g.visible=true}continue}
+  r.g.visible=!s.under;
   if(r.flash>0){r.flash-=dt;r.g.scale.set(1.2,.8,1.2)}else r.g.scale.set(1,1,1);
   const p=r.g.position, far=Math.hypot(p.x-s.x,p.z-s.z); if(far>200)continue;
   if(far<(sneak?4:13)){r.dir=Math.atan2(p.x-s.x,p.z-s.z);r.t=1.8}
@@ -1562,30 +1686,34 @@ R.setAnimationLoop(()=>{
   r.g.rotation.y=r.dir;
  }
  const lit=s.built.filter(b=>b.k==='campfire'&&game.ready(b)).sort((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)-Math.hypot(b.x-s.x,b.z-s.z));
- fires.forEach((l,i)=>{const b=lit[i];l.intensity=b?18+Math.sin(now*17+i)*5:0;if(b)l.position.set(b.x,height(b.x,b.z)+1.5,b.z)});
- sea.position.y=Math.sin(now)*.15; blink.visible=now%1.2<.6;
+ fires.forEach((l,i)=>{const b=lit[i];l.intensity=b&&!s.under?18+Math.sin(now*17+i)*5:0;if(b)l.position.set(b.x,height(b.x,b.z)+1.5,b.z)});
+ sea.position.y=-.5; blink.visible=now%1.2<.6;
 
  const light=clamp(Math.sin((s.time-6)/12*Math.PI)*1.6+.45,0,1);
- scene.background.copy(night).lerp(s.rain?grey:day,light); scene.fog.color.copy(scene.background);
- hemi.intensity=1.6-light*.1; sun.intensity=.6+light*(s.rain?.3:1.5); sun.color.set(light<.3?0x9db8ff:0xffe2b0);
+ scene.background.copy(night).lerp(s.storm?storm:s.rain?grey:day,light); scene.fog.color.copy(scene.background);
+ hemi.intensity=1.6-light*.1; sun.intensity=.6+light*(s.storm?.1:s.rain?.3:1.5); sun.color.set(light<.3?0x9db8ff:0xffe2b0);
  sun.position.set(s.x+40,gy+60,s.z+25); sun.target.position.copy(player.position);
- rain.visible=s.rain;
- if(s.rain){rain.position.set(s.x,gy,s.z);for(let i=1;i<rp.length;i+=3){rp[i]-=30*dt;if(rp[i]<0)rp[i]+=40}rainGeo.attributes.position.needsUpdate=true}
+ if(s.under){scene.background.set(0x0b0f12);scene.fog.color.set(0x0b0f12);hemi.intensity=1.8;sun.intensity=0}
+ if(s.storm&&!s.under&&(bolt-=dt)<=0){bolt=6+Math.random()*9;flash=.25;setTimeout(()=>Snd.thunder(),600+Math.random()*1500)}
+ if(flash>0){flash-=dt;hemi.intensity+=flash*14}
+ rain.visible=s.rain&&!s.under;
+ if(s.rain&&!s.under){rain.position.set(s.x,gy,s.z);for(let i=1;i<rp.length;i+=3){rp[i]-=(s.storm?45:30)*dt;rp[i-1]+=(s.storm?12:3)*dt;if(rp[i-1]>20)rp[i-1]-=40;if(rp[i]<0)rp[i]+=40}rainGeo.attributes.position.needsUpdate=true}
 
  const py=player.position.y;
  const eye=py+(onVeh?2.5:sneak?1.8:2.3), fx=-Math.sin(yaw), fz=-Math.cos(yaw), cZoom=(onVeh||s.fly)?zoom*1.35:zoom;
- if(mode===0){want.set(s.x-fx*13*cZoom,py+13*cZoom,s.z-fz*13*cZoom);want.y=Math.max(want.y,height(want.x,want.z)+2);look.set(s.x,py+1,s.z)}
+ if(mode===0){want.set(s.x-fx*13*cZoom,py+13*cZoom,s.z-fz*13*cZoom);if(!s.under)want.y=Math.max(want.y,height(want.x,want.z)+2);look.set(s.x,py+1,s.z)}
  else if(mode===3){want.set(s.x,eye,s.z);look.set(s.x+fx*5,eye-(pitch-.3)*5,s.z+fz*5)}
- else{const d=(mode===1?12:5)*cZoom;want.set(s.x-fx*d*Math.cos(pitch),eye+d*Math.sin(pitch),s.z-fz*d*Math.cos(pitch));want.y=Math.max(want.y,height(want.x,want.z)+1);look.set(s.x,eye,s.z)}
+ else{const d=(mode===1?12:5)*cZoom;want.set(s.x-fx*d*Math.cos(pitch),eye+d*Math.sin(pitch),s.z-fz*d*Math.cos(pitch));if(!s.under)want.y=Math.max(want.y,height(want.x,want.z)+1);look.set(s.x,eye,s.z)}
  if(snap||mode===3||cam.position.distanceTo(want)>80){cam.position.copy(want);snap=false}else cam.position.lerp(want,1-Math.exp(-10*dt));
  cam.lookAt(look);
 
- if(game.msg){$('toast').textContent=game.msg;game.msg='';toastT=4}
+ if(game.msg){const m=game.msg;$('toast').textContent=m;game.msg='';toastT=4;Snd.ping(/ALARM/.test(m)?200:/Finished|complete|Discovery|Record|Field guide/.test(m)?880:520,.1,/ALARM/.test(m)?'sawtooth':'sine')}
  if((toastT-=dt)<0)$('toast').textContent='';
  if((hitT-=dt)<=0)$('hitPop').style.opacity='0';
  if((slow-=dt)<0){slow=.1;hud()}
  if((saveT+=dt)>90){saveT=0;game.save()}
  R.render(scene,cam);
+ if(shoot!==null){const c2=document.createElement('canvas');c2.width=192;c2.height=108;c2.getContext('2d').drawImage(R.domElement,0,0,192,108);s.photos[shoot]=c2.toDataURL('image/jpeg',.6);shoot=null;game.say('Photo saved to your journal')}
 });
 addEventListener('pagehide',()=>game.save());
 </script>
