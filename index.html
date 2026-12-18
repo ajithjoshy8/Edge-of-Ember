@@ -875,19 +875,23 @@ class GameServer{
  read(key){try{const d=JSON.parse(localStorage.getItem(key));return this.valid(d)?d:null}catch{return null}}
  pack(){return {...this.s,world:{nodes:this.nodes.map(n=>Math.max(0,Math.round(n.until-this.now))),bots:this.bots.map(b=>({x:b.x,z:b.z,haul:b.haul}))},steps:{step1:EmberStep1.packPatch(this),step2:EmberStep2.packPatch(this),step3:EmberStep3.packPatch(this)}}}
  apply(d,opts={}){
-  const base=JSON.parse(this.blank), {world,steps,...state}=d, next={...base,...state,inv:{...base.inv,...d.inv}};
+  const src=d&&typeof d==='object'?d:{};
+  const base=JSON.parse(this.blank);
+  const world=src.world, steps=src.steps;
+  const next={...base,...src,inv:{...base.inv,...(src.inv&&typeof src.inv==='object'?src.inv:{})}};
+  delete next.world; delete next.steps;
   for(const k in base)if(typeof base[k]==='number'&&!Number.isFinite(next[k]))next[k]=base[k];
   for(const k of ['hp','stamina','energy','hunger','thirst','warmth'])next[k]=clamp(next[k],0,100);
   next.time=((next.time%24)+24)%24;
   next.found=[...new Set((Array.isArray(next.found)?next.found:[]).map(Number).filter(i=>Number.isInteger(i)&&i>=0&&i<PLACES.length))];
   for(const k in next.inv)next.inv[k]=Math.max(0,+next.inv[k]||0);
   next.docs=(Array.isArray(next.docs)?next.docs:[]).filter(id=>DOCS.some(x=>x.id===id));
-  next.stats={...base.stats,...Object.fromEntries(Object.entries(d.stats||{}).filter(([k])=>k in base.stats).map(([k,v])=>[k,Math.max(0,+v||0)]))};
+  next.stats={...base.stats,...Object.fromEntries(Object.entries(src.stats||{}).filter(([k])=>k in base.stats).map(([k,v])=>[k,Math.max(0,+v||0)]))};
   const bt=next.boat; next.boat=bt&&['raft','boat'].includes(bt.k)&&Number.isFinite(+bt.x)&&Number.isFinite(+bt.z)?{k:bt.k,x:+bt.x,z:+bt.z,ry:+bt.ry||0}:null;
   next.sail=!!(next.sail&&next.boat); next.ending=!!next.ending;next.storm=!!next.storm&&!!next.rain;next.under=!!next.under&&Math.hypot(next.x-VAULT.x,next.z-VAULT.z)<20;
   next.guide=(Array.isArray(next.guide)?next.guide:[]).filter(k=>GUIDE[k]);
   next.photos=Object.fromEntries(Object.entries(next.photos&&typeof next.photos==='object'?next.photos:{}).filter(([k,v])=>PLACES[+k]&&typeof v==='string'&&v.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v)));
-  next.built=next.built.filter(b=>b&&STRUCT[b.k]&&Number.isFinite(+b.x)&&Number.isFinite(+b.z)).map(b=>({k:b.k,x:+b.x,z:+b.z,rot:+b.rot||0,p:b.p===undefined?1:clamp(+b.p||0,0,1),
+  next.built=(Array.isArray(next.built)?next.built:[]).filter(b=>b&&STRUCT[b.k]&&Number.isFinite(+b.x)&&Number.isFinite(+b.z)).map(b=>({k:b.k,x:+b.x,z:+b.z,rot:+b.rot||0,p:b.p===undefined?1:clamp(+b.p||0,0,1),
    ...(b.k==='farm'&&b.grow!=null&&Number.isFinite(+b.grow)?{grow:Math.max(0,+b.grow)}:{}),hp:b.hp===undefined?undefined:clamp(+b.hp||0,0,100),lv:b.lv===2?2:undefined,
    ...(b.k==='storage'?{inv:Object.fromEntries(Object.keys(base.inv).filter(k=>+b.inv?.[k]>0).map(k=>[k,+b.inv[k]]))}:{})}));
   this.dirty=true;
