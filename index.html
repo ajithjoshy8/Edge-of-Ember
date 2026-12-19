@@ -8,7 +8,7 @@
 *{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none}
 body{overflow:hidden;background:#000;color:#f3eddc;font:600 12px system-ui,sans-serif;--s:clamp(.72,calc(100vmin/430px),1)}
 canvas{display:block;touch-action:none}
-#hud{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none}
+#hud{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none;z-index:2}
 #hud>*{position:absolute;pointer-events:auto}
 button{font:inherit;color:inherit;background:#1c1a16b0;border:1px solid #ffffff50;border-radius:8px;touch-action:none;cursor:pointer}
 .i{width:calc(42px*var(--s));height:calc(42px*var(--s));font-size:calc(21px*var(--s))}
@@ -16,25 +16,24 @@ button{font:inherit;color:inherit;background:#1c1a16b0;border:1px solid #ffffff5
 .r small{position:absolute;right:2px;bottom:0;font-size:10px}
 #status{left:8px;top:6px;width:calc(190px*var(--s));text-shadow:0 1px 2px #000;pointer-events:none!important}
 .bar{height:5px;background:#0008;margin-top:3px}.bar i{display:block;height:100%}
-#hp{height:14px;position:relative;text-align:center;font-size:10px}#hp i{position:absolute;left:0;background:#a92a22}#hp span{position:relative}
+#hp{height:14px;position:relative;text-align:center;font-size:10px}#hp i{position:absolute;left:0;top:0;bottom:0;background:#a92a22}#hp span{position:relative}
 #left{left:8px;top:150px;display:grid;gap:6px}
 #radar{right:52px;top:6px;width:calc(128px*var(--s));height:calc(128px*var(--s));border-radius:50%;border:2px solid #d8cba8}
 #util{right:6px;top:6px;display:grid;gap:4px}
-#info{right:8px;top:calc(138px*var(--s));display:flex;gap:4px}
+#info{right:52px;top:calc(138px*var(--s));display:flex;gap:4px}
 #right{right:8px;top:calc(172px*var(--s));display:grid;gap:4px}
 #joy{left:22px;bottom:22px;width:calc(132px*var(--s));height:calc(132px*var(--s));border-radius:50%;border:3px double #fff8;background:#0003;touch-action:none}
 #knob{position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:50%;background:#fff6;pointer-events:none}
 #auto{left:4px;bottom:4px}
 #row{left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:5px}
 #act{right:6px;bottom:6px;width:calc(178px*var(--s));height:calc(170px*var(--s))}
-@media(orientation:portrait){#joy{bottom:70px}#auto{bottom:52px}#act{bottom:64px}}
+@media(orientation:portrait){#joy{bottom:70px}#auto{bottom:52px}#act{bottom:64px;width:calc(150px*var(--s))}}
 @media(orientation:landscape){#row{left:45%}#right{top:auto;bottom:calc(182px*var(--s));grid-auto-flow:column}}
 #toast{left:50%;top:22%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 3px #000;pointer-events:none!important;width:80%}
-#modal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92%);max-height:80%;overflow:auto;background:#24201af5;border:1px solid #d8cba8;border-radius:12px;padding:14px;z-index:5}
+#modal{left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92%);max-height:80%;overflow:auto;background:#24201af5;border:1px solid #d8cba8;border-radius:12px;padding:14px;z-index:6}
 #modal button{display:block;width:100%;padding:9px;margin-top:6px;text-align:left}
-#err{position:fixed;top:0;left:0;right:0;background:#b00;padding:10px;z-index:9;display:none}
+#err{position:fixed;top:0;left:0;right:0;background:#b00;padding:10px;z-index:99;display:none;font-size:13px;white-space:pre-wrap}
 #modal textarea{width:100%;user-select:text;-webkit-user-select:text}
-#info{right:52px}
 #status>div:first-child{white-space:nowrap;font-size:11px}
 #act .i{min-width:38px;min-height:38px}
 @media(orientation:landscape){#left{top:104px;grid-auto-flow:column}}
@@ -47,12 +46,12 @@ button{font:inherit;color:inherit;background:#1c1a16b0;border:1px solid #ffffff5
 #compass{left:50%;top:6px;transform:translateX(-50%);width:min(240px,48vw);height:22px;background:#0c1218b8;border:1px solid #ffffff30;border-radius:99px;overflow:hidden;pointer-events:none!important}
 #compass:after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#ff7b54}
 .cc{position:absolute;top:0;font-size:11px;line-height:22px;transform:translateX(-50%)}
-#pill{left:50%;top:32px;transform:translateX(-50%);padding:3px 12px;border-radius:99px;font-size:11px;background:#0c1218c8}
+#pill{left:50%;top:36px;transform:translateX(-50%);padding:3px 12px;border-radius:99px;font-size:11px;background:#0c1218c8}
 #o2{left:50%;bottom:130px;transform:translateX(-50%);width:min(220px,55vw);padding:4px 12px;border-radius:99px;background:#09121cd8;border:1px solid #7dd3fc55;font-size:11px;pointer-events:none!important}
 #o2 i{display:block;height:6px;background:#38bdf8;border-radius:9px;margin-top:3px}
 </style>
 <script>
-const fail=m=>{const e=document.getElementById('err');e.style.display='block';e.textContent='Error: '+m};
+const fail=m=>{const e=document.getElementById('err');if(!e)return;e.style.display='block';e.textContent='Error: '+m};
 addEventListener('error',e=>fail(e.message||'a script failed to load'),true);
 addEventListener('unhandledrejection',e=>fail(e.reason));
 </script>
@@ -128,7 +127,7 @@ const TALK=[
  ['Cole','I was on the night shift when the master core woke. Every tower lit at once, then dropped. The relay kept looping after that.']
 ];
 
-/* ---------- Terrain function ---------- */
+/* ---------- Terrain ---------- */
 const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
 const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i,0,1),v=smooth(y-j,0,1),L=THREE.MathUtils.lerp;
  return L(L(hash(i,j),hash(i+1,j),u),L(hash(i,j+1),hash(i+1,j+1),u),v)};
@@ -142,7 +141,7 @@ function rawHeight(x,z){
 }
 const N=200, S=2500, C=S/N, H=[];
 for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)H.push(rawHeight(i*C-S/2,j*C-S/2));
- function sample(A,n,size,x,z){
+function sample(A,n,size,x,z){
  const c=size/n,a=clamp((x+size/2)/c,0,n-.001),b=clamp((z+size/2)/c,0,n-.001),i=a|0,j=b|0,u=a-i,v=b-j,k=j*(n+1)+i;
  return u+v<1?A[k]+(A[k+1]-A[k])*u+(A[k+n+1]-A[k])*v:A[k+n+2]+(A[k+n+1]-A[k+n+2])*(1-u)+(A[k+1]-A[k+n+2])*(1-v);
 }
@@ -161,7 +160,7 @@ function height(x,z){
  return sample(H,N,S,x,z);
 }
 
-/* ---------- Skills, map fog, dive loot ---------- */
+/* ---------- Skills, fog, loot ---------- */
 const PERKS=[['swift_stride','Swift Stride','+12% movement speed',1],['iron_lungs','Iron Lungs','-18% hunger and thirst drain',1],['keen_edge','Keen Edge','+25% damage to predators',1],['field_crafter','Field Crafter','-20% cooking time',2],['master_builder','Master Builder','-15% building cost',2],['deep_diver','Deep Diver','+35% oxygen',2]];
 const xpNeed=l=>Math.round(100*1.35**(l-1));
 const CHESTS=[['reef',140,1090,'Sunken Supply Crate',{wood:6,fiber:4,berry:3}],['shoal',820,155,'Lighthouse Lockbox',{ore:4,stone:5,bandage:2}],['trench',-260,-1180,'Survey Cache',{ore:6,wood:5,remedy:2}],['basin',-1260,1440,'Ember Reliquary',{ore:8,cooked:3,bandage:3}]];
@@ -487,11 +486,13 @@ class GameServer{
 }
 const game=new GameServer(); game.boot(); const s=game.s;
 
-/* ---------- Renderer and world ---------- */
-const R=new THREE.WebGLRenderer({antialias:true}); document.body.prepend(R.domElement);
+/* ---------- Renderer ---------- */
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); document.body.prepend(R.domElement);
+if(!R.getContext())fail('WebGL context not available');
+R.domElement.style.position='fixed';R.domElement.style.inset='0';R.domElement.style.width='100vw';R.domElement.style.height='100vh';
 R.shadowMap.enabled=true;
 const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(50,1,.3,2500);
-scene.fog=new THREE.Fog(0,90,600); scene.background=new THREE.Color();
+scene.fog=new THREE.Fog(0,90,600); scene.background=new THREE.Color(0x87b7d6);
 const hemi=new THREE.HemisphereLight(0xcfe4ff,0x5a4a30,1), sun=new THREE.DirectionalLight(0xffe2b0,2);
 sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-35,right:35,top:35,bottom:-35,far:200});
@@ -509,7 +510,7 @@ for(let i=0;i<pos.count;i++){
 }
 land.setAttribute('color',new THREE.Float32BufferAttribute(cols,3)); land.computeVertexNormals();
 const ground=new THREE.Mesh(land,new THREE.MeshLambertMaterial({vertexColors:true})); ground.receiveShadow=true; scene.add(ground);
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2d7590,transparent:true,opacity:.82})); scene.add(sea);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2d7590,transparent:true,opacity:.82})); sea.position.y=-.05; scene.add(sea);
 
 const road=new THREE.CatmullRomCurve3([0,1,2,4,3].map(i=>new V(PLACES[i].x,0,PLACES[i].y-12))).getSpacedPoints(900), rv=[], ri=[];
 road.forEach((p,i)=>{const q=road[i+1]||p,o=road[i-1]||p,d=q.clone().sub(o).normalize();
@@ -578,8 +579,9 @@ const docMarks=DOCS.map(d=>{const g=group(PLACES[d.p].x+d.dx,PLACES[d.p].y+d.dz)
 const boatG=new THREE.Group(),raftG=new THREE.Group(),hullG=new THREE.Group();boatG.add(raftG,hullG);scene.add(boatG);
 for(const x of [-.7,0,.7])add(raftG,cyl(.3,.3,3.2,6),0x9a6a3a,x,.1,0).rotation.x=1.57;
 add(hullG,box(2,.5,5),0x7a4f2c,0,.25,0);add(hullG,box(1.6,.5,1.2),0x7a4f2c,0,.4,2.7);add(hullG,box(2.4,.15,4.2),0x9a6a3a,0,.55,-.3);add(hullG,cyl(.06,.06,4),0xd8cbb0,0,2.5,.6);add(hullG,box(.05,2,1.4),0xe8e0cc,0,2.4,-.1);
+
 function waveH(x,z){const t=now,a=s.storm?3.4:s.rain?1.7:1;return a*.12*(Math.sin(x*.06+t*1.2)+.7*Math.sin(z*.05-t*.9)+.4*Math.sin((x+z)*.11+t*1.7))}
-const seaP=new THREE.Mesh(new THREE.PlaneGeometry(500,500,70,70).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2d7590,transparent:true,opacity:.9,flatShading:true}));scene.add(seaP);
+const seaP=new THREE.Mesh(new THREE.PlaneGeometry(500,500,50,50).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:0x2d7590,transparent:true,opacity:.9,flatShading:true}));scene.add(seaP);
 const cloudG=new THREE.Group(),cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,transparent:true,opacity:.8,depthWrite:false});
 const puffs=Array.from({length:14},(_,i)=>{const p=new THREE.Group();for(let k=0;k<3;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(40+hash(i,k)*30,7,5),cloudMat);m.position.set(k*45-45,hash(k,i)*10,hash(i,k+3)*30);m.scale.y=.35;p.add(m)}p.userData={a:hash(i,1)*6.28,r:300+hash(i,2)*1400,y:170+hash(i,3)*60};cloudG.add(p);return p});
 scene.add(cloudG);
@@ -854,8 +856,19 @@ const keys=new Set(), joy={x:0,y:0};
 const modes=['Isometric','Third-person wide','Third-person close','First-person'];
 let qmode=0, showPerf=false, shoot=null, bolt=5, flash=0, stepT=0, fpsT=0, fpsN=0, fps=60, lowN=0, lastDoc=null, planK=null, planRot=0, planPos=null, mode=0, yaw=0, pitch=.3, zoom=1, sneak=false, auto=0, vy=0, jumpY=0, range=220, now=0, swing=0, toastT=0, high=true, hitT=0;
 
-function resize(){R.setPixelRatio(high?Math.min(devicePixelRatio,2):1);R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?62:48;cam.updateProjectionMatrix()}
-addEventListener('resize',resize); resize();
+function resize(){
+ const w=innerWidth||document.documentElement.clientWidth||390;
+ const h=innerHeight||document.documentElement.clientHeight||844;
+ R.setPixelRatio(high?Math.min(devicePixelRatio||1,2):1);
+ R.setSize(w,h,false);
+ cam.aspect=w/h;
+ cam.fov=cam.aspect<1?62:48;
+ cam.updateProjectionMatrix();
+}
+addEventListener('resize',resize);
+addEventListener('orientationchange',()=>setTimeout(resize,150));
+resize(); setTimeout(resize,300);
+addEventListener('load',resize);
 
 function showHit(t){hitT=now+.8;$('toast').textContent=t}
 
@@ -947,7 +960,7 @@ const stick=e=>{e.preventDefault();const r=$('joy').getBoundingClientRect(),h=r.
 $('joy').onpointerdown=e=>{$('joy').setPointerCapture(e.pointerId);stick(e)};
 $('joy').onpointermove=e=>{if($('joy').hasPointerCapture(e.pointerId))stick(e)};
 $('joy').onlostpointercapture=()=>{joy.x=joy.y=0;$('knob').style.transform=''};
-;const touches=new Map(), cv=R.domElement;
+const touches=new Map(), cv=R.domElement;
 const span2=()=>{const [a,b]=[...touches.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);touches.set(e.pointerId,e)};
 cv.onpointermove=e=>{const last=touches.get(e.pointerId);if(!last)return;
@@ -1078,88 +1091,93 @@ function drawMap(){
 let last=performance.now();
 function frame(t){
  requestAnimationFrame(frame);
- const dt=Math.min(.05,(t-last)/1000); last=t;
- now=t/1000;
- fpsT+=dt;fpsN++;
- if(fpsT>.5){fps=fpsN/fpsT;fpsT=0;fpsN=0;if(showPerf)$('perf').textContent=fps.toFixed(0)+' fps · '+R.info.render.calls+' draws'}
- let mx=joy.x, mz=joy.y;
- if(keys.has('KeyW')||keys.has('ArrowUp'))mz-=1;
- if(keys.has('KeyS')||keys.has('ArrowDown'))mz+=1;
- if(keys.has('KeyA')||keys.has('ArrowLeft'))mx-=1;
- if(keys.has('KeyD')||keys.has('ArrowRight'))mx+=1;
- const moving=Math.hypot(mx,mz)>.1;
- if(!s.under){
-  const sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&game.canSprint();
-  const speed=(sprint?9:5)*game.pace()*(game.perk('swift_stride')?1.12:1)*(s.sail?1.6:1);
-  if(moving){
-   const len=Math.hypot(mx,mz);
-   const vx=mx/len,vz=mz/len;
-   const targetYaw=Math.atan2(vx,vz)+yaw;
-   player.rotation.y+=((targetYaw-player.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*.2;
-   const wx=Math.sin(player.rotation.y)*speed*dt, wz=Math.cos(player.rotation.y)*speed*dt;
-   if(s.sail){s.x+=wx;s.z+=wz;if(s.boat){s.boat.x=s.x;s.boat.z=s.z;s.boat.ry=player.rotation.y}}
-   else{const bx=s.x+wx,bz=s.z+wz;
-    if(height(bx,bz)>-.6){s.x=bx;s.z=bz;game.collide(s,.45)}
-    else if(!diving&&height(bx,bz)>-2){s.x=bx;s.z=bz}
-   }
-   phase+=dt*(sprint?14:10);
-   stepT+=dt; if(stepT>.35){stepT=0;Snd.step()}
-  }else phase*=.9;
-  if(vy||jumpY){vy-=22*dt;jumpY=Math.max(0,jumpY+vy*dt);if(!jumpY)vy=0}
-  if(diving){jumpY=Math.max(-4,jumpY-dt*4)}
- }else{jumpY=0}
- player.position.set(s.x,height(s.x,s.z)+jumpY,s.z);
- const camDist=(mode===0?18:mode===1?11:mode===2?6:0)*zoom;
- const camH=mode===0?camDist*.85:mode===2?2.2:3.5;
- if(mode===3){
-  cam.position.set(s.x+Math.sin(player.rotation.y)*.2,player.position.y+1.6,s.z+Math.cos(player.rotation.y)*.2);
-  cam.lookAt(s.x+Math.sin(player.rotation.y)*10,player.position.y+1.5,s.z+Math.cos(player.rotation.y)*10);
- }else{
-  const cy=yaw+Math.PI, pitch2=clamp(pitch,.15,1.0);
-  cam.position.set(s.x+Math.sin(cy)*camDist*Math.cos(pitch2),player.position.y+camH+Math.sin(pitch2)*camDist,s.z+Math.cos(cy)*camDist*Math.cos(pitch2));
-  cam.lookAt(s.x,player.position.y+1.4,s.z);
- }
- cam.updateMatrixWorld();
- const walk=moving?Math.sin(phase)*.5:0;
- parts.leftLeg.rotation.x=walk; parts.rightLeg.rotation.x=-walk;
- parts.leftKnee.rotation.x=Math.max(0,-walk*.9); parts.rightKnee.rotation.x=Math.max(0,walk*.9);
- parts.leftArm.rotation.x=walk*.8-(aiming?-1.2:0); parts.rightArm.rotation.x=-walk*.8-(swing>0?-2.4:aiming?-1.2:0);
- parts.leftElbow.rotation.x=-.35; parts.rightElbow.rotation.x=-.35;
- torso.rotation.x=aiming?.15:0;
- head.rotation.y=Math.sin(now*.7)*.15;
- beam.intensity=aiming?3:0;
- if(swing>0)swing-=dt;
- fishing();
- game.tick(dt,moving&&(keys.has('ShiftLeft')||keys.has('ShiftRight')),!moving);
- game.tickBots(dt,now);
- game.tickFish(now,moving);
- diveTick(dt);
- syncBuilt();
- islands();
- growGrass(s.x,s.z);
- preds.forEach(p=>{if(!p.dead)p.g.visible=true});
- botMeshes.forEach((bm,i)=>{const b=game.bots[i];bm.g.position.set(b.x,height(b.x,b.z),b.z);bm.g.rotation.y=b.ry||0;
-  const ph=(now+i)*6;bm.g.visible=!s.under;
-  const l=bm.p('leftLeg'),r=bm.p('rightLeg');if(l&&r){l.rotation.x=b.moving?Math.sin(ph)*.5:0;r.rotation.x=b.moving?-Math.sin(ph)*.5:0}});
- if(s.rain&&!s.under){rain.visible=true;rain.position.set(s.x,0,s.z);const a=rainGeo.attributes.position;
-  for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*28;if(y<0)y=40;a.setY(i,y)}a.needsUpdate=true}
- else rain.visible=false;
- if(planK){
-  const y=player.rotation.y, gx=s.x+Math.sin(y)*3, gz=s.z+Math.cos(y)*3;
-  planPos={x:gx,z:gz,rot:planRot*Math.PI/4};
-  const g=ghosts[planK]; g.visible=true; g.position.set(gx,height(gx,gz),gz); g.rotation.y=planPos.rot;
-  $('plan').hidden=false; $('planinfo').textContent=planK+' · '+game.check(planK,gx,gz);
- }else{Object.values(ghosts).forEach(g=>g.visible=false);$('plan').hidden=true}
- const toast=$('toast');
- if(game.msg){toast.textContent=game.msg;toastT=now+2.2;game.msg=''}
- if(hitT>now&&toastT<now){toast.textContent=toast.textContent}
- if(now>toastT)toast.textContent='';
- hud(); compass();
+ try{
+  const dt=Math.min(.05,(t-last)/1000); last=t;
+  now=t/1000;
+  fpsT+=dt;fpsN++;
+  if(fpsT>.5){fps=fpsN/fpsT;fpsT=0;fpsN=0;if(showPerf)$('perf').textContent=fps.toFixed(0)+' fps · '+R.info.render.calls+' draws'}
+  let mx=joy.x, mz=joy.y;
+  if(keys.has('KeyW')||keys.has('ArrowUp'))mz-=1;
+  if(keys.has('KeyS')||keys.has('ArrowDown'))mz+=1;
+  if(keys.has('KeyA')||keys.has('ArrowLeft'))mx-=1;
+  if(keys.has('KeyD')||keys.has('ArrowRight'))mx+=1;
+  const moving=Math.hypot(mx,mz)>.1;
+  if(!s.under){
+   const sprint=(keys.has('ShiftLeft')||keys.has('ShiftRight'))&&game.canSprint();
+   const speed=(sprint?9:5)*game.pace()*(game.perk('swift_stride')?1.12:1)*(s.sail?1.6:1);
+   if(moving){
+    const len=Math.hypot(mx,mz);
+    const vx=mx/len,vz=mz/len;
+    const targetYaw=Math.atan2(vx,vz)+yaw;
+    player.rotation.y+=((targetYaw-player.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*.2;
+    const wx=Math.sin(player.rotation.y)*speed*dt, wz=Math.cos(player.rotation.y)*speed*dt;
+    if(s.sail){s.x+=wx;s.z+=wz;if(s.boat){s.boat.x=s.x;s.boat.z=s.z;s.boat.ry=player.rotation.y}}
+    else{const bx=s.x+wx,bz=s.z+wz;
+     if(height(bx,bz)>-.6){s.x=bx;s.z=bz;game.collide(s,.45)}
+     else if(!diving&&height(bx,bz)>-2){s.x=bx;s.z=bz}
+    }
+    phase+=dt*(sprint?14:10);
+    stepT+=dt; if(stepT>.35){stepT=0;Snd.step()}
+   }else phase*=.9;
+   if(vy||jumpY){vy-=22*dt;jumpY=Math.max(0,jumpY+vy*dt);if(!jumpY)vy=0}
+   if(diving){jumpY=Math.max(-4,jumpY-dt*4)}
+  }else{jumpY=0}
+  const floorY=Math.max(height(s.x,s.z),-0.4);
+  player.position.set(s.x,floorY+jumpY,s.z);
+  const camDist=(mode===0?18:mode===1?11:mode===2?6:0)*zoom;
+  const camH=mode===0?camDist*.85:mode===2?2.2:3.5;
+  if(mode===3){
+   cam.position.set(s.x+Math.sin(player.rotation.y)*.2,player.position.y+1.6,s.z+Math.cos(player.rotation.y)*.2);
+   cam.lookAt(s.x+Math.sin(player.rotation.y)*10,player.position.y+1.5,s.z+Math.cos(player.rotation.y)*10);
+  }else{
+   const cy=yaw+Math.PI, pitch2=clamp(pitch,.15,1.0);
+   const camY=Math.max(player.position.y+camH+Math.sin(pitch2)*camDist,2.5);
+   cam.position.set(s.x+Math.sin(cy)*camDist*Math.cos(pitch2),camY,s.z+Math.cos(cy)*camDist*Math.cos(pitch2));
+   cam.lookAt(s.x,player.position.y+1.4,s.z);
+  }
+  cam.updateMatrixWorld();
+  const walk=moving?Math.sin(phase)*.5:0;
+  parts.leftLeg.rotation.x=walk; parts.rightLeg.rotation.x=-walk;
+  parts.leftKnee.rotation.x=Math.max(0,-walk*.9); parts.rightKnee.rotation.x=Math.max(0,walk*.9);
+  parts.leftArm.rotation.x=walk*.8-(aiming?-1.2:0); parts.rightArm.rotation.x=-walk*.8-(swing>0?-2.4:aiming?-1.2:0);
+  parts.leftElbow.rotation.x=-.35; parts.rightElbow.rotation.x=-.35;
+  torso.rotation.x=aiming?.15:0;
+  head.rotation.y=Math.sin(now*.7)*.15;
+  beam.intensity=aiming?3:0;
+  if(swing>0)swing-=dt;
+  fishing();
+  game.tick(dt,moving&&(keys.has('ShiftLeft')||keys.has('ShiftRight')),!moving);
+  game.tickBots(dt,now);
+  game.tickFish(now,moving);
+  diveTick(dt);
+  syncBuilt();
+  islands();
+  growGrass(s.x,s.z);
+  preds.forEach(p=>{if(!p.dead)p.g.visible=true});
+  botMeshes.forEach((bm,i)=>{const b=game.bots[i];bm.g.position.set(b.x,height(b.x,b.z),b.z);bm.g.rotation.y=b.ry||0;
+   const ph=(now+i)*6;bm.g.visible=!s.under;
+   const l=bm.p('leftLeg'),r=bm.p('rightLeg');if(l&&r){l.rotation.x=b.moving?Math.sin(ph)*.5:0;r.rotation.x=b.moving?-Math.sin(ph)*.5:0}});
+  if(s.rain&&!s.under){rain.visible=true;rain.position.set(s.x,0,s.z);const a=rainGeo.attributes.position;
+   for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*28;if(y<0)y=40;a.setY(i,y)}a.needsUpdate=true}
+  else rain.visible=false;
+  if(planK){
+   const y=player.rotation.y, gx=s.x+Math.sin(y)*3, gz=s.z+Math.cos(y)*3;
+   planPos={x:gx,z:gz,rot:planRot*Math.PI/4};
+   const g=ghosts[planK]; g.visible=true; g.position.set(gx,height(gx,gz),gz); g.rotation.y=planPos.rot;
+   $('plan').hidden=false; $('planinfo').textContent=planK+' · '+game.check(planK,gx,gz);
+  }else{Object.values(ghosts).forEach(g=>g.visible=false);$('plan').hidden=true}
+  const toast=$('toast');
+  if(game.msg){toast.textContent=game.msg;toastT=now+2.2;game.msg=''}
+  if(hitT>now&&toastT<now){toast.textContent=toast.textContent}
+  if(now>toastT)toast.textContent='';
+  hud(); compass();
+  R.render(scene,cam);
+ }catch(e){fail(e.stack||e.message)}
 }
 setInterval(()=>{try{game.save()}catch{}},20000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)try{game.save()}catch{}});
 
-player.position.set(s.x,height(s.x,s.z),s.z);
+player.position.set(s.x,Math.max(height(s.x,s.z),-0.4),s.z);
 skyAndSea();
 requestAnimationFrame(t=>{last=t;frame(t)});
 </script>
