@@ -101,6 +101,7 @@ addEventListener('unhandledrejection',e=>fail(e.reason));
   <button data-a="pcmd:stay">✋ Stay</button>
   <button data-a="pcmd:gather">🌿 Gather</button>
   <button data-a="pcmd:guard">🛡️ Guard</button>
+  <button data-a="pcmd:dance">💃 Dance</button>
   <button data-a="pcmd:care">❤️ Care</button>
  </div>
  <div id="crewBar" hidden>
@@ -110,6 +111,7 @@ addEventListener('unhandledrejection',e=>fail(e.reason));
   <button data-a="crew:cook">🍳 Cooks</button>
   <button data-a="crew:care">💗 Caretakers</button>
   <button data-a="crew:follow">👣 Follow</button>
+  <button data-a="open:crew">📋 Crew tasks</button>
  </div>
  <div id="perf" hidden></div>
  <div id="compass"></div><button id="pill" data-a="open:skills">LV 1</button><div id="o2" hidden>Oxygen <span id="o2t"></span><i id="o2f"></i></div>
@@ -165,26 +167,28 @@ const PERKS=[['swift_stride','Swift Stride','+12% movement speed',1],['iron_lung
 const xpNeed=l=>Math.round(100*1.35**(l-1));
 const CHESTS=[['reef',140,1090,'Sunken Supply Crate',{wood:6,fiber:4,berry:3}],['shoal',820,155,'Lighthouse Lockbox',{ore:4,stone:5,bandage:2}],['trench',-260,-1180,'Survey Cache',{ore:6,wood:5,remedy:2}],['basin',-1260,1440,'Ember Reliquary',{ore:8,cooked:3,bandage:3}]];
 const PRED=[['stalker',420,360,65,12],['stalker',-480,-340,65,12],['brute',200,-1800,120,20],['brute',-1500,1600,120,20]];
-const WEAPONS={fists:{name:'Fists',icon:'✋',dmg:18,range:3.8,meat:2,ranged:false},spear:{name:'Spear',icon:'🔱',dmg:42,range:8.5,meat:3,ranged:false},bow:{name:'Bow',icon:'🏹',dmg:55,range:28,meat:4,ranged:true}};
+const WEAPONS={fists:{name:'Fists',icon:'✋',dmg:18,range:3.8,meat:2,ranged:false},spear:{name:'Spear',icon:'🔱',dmg:42,range:8.5,meat:3,ranged:0},bow:{name:'Bow',icon:'🏹',dmg:55,range:28,meat:4,ranged:true}};
 const FOG=new Uint8Array(4096), FW=5200;
 const fogEnc=()=>Array.from(FOG,v=>v.toString(36)).join('');
 const fogDec=t=>{FOG.fill(0);if(typeof t==='string'&&t.length===4096)for(let i=0;i<4096;i++)FOG[i]=Math.min(9,parseInt(t[i],36)||0)};
 function fogReveal(x,z,r){const c=FW/64,i0=Math.max(0,((x-r+FW/2)/c)|0),i1=Math.min(63,((x+r+FW/2)/c)|0),j0=Math.max(0,((z-r+FW/2)/c)|0),j1=Math.min(63,((z+r+FW/2)/c)|0);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(Math.hypot(-FW/2+(i+.5)*c-x,-FW/2+(j+.5)*c-z)<=r)FOG[j*64+i]=9;}
 class GameServer{
  constructor(){
-  this.s={v:4,weapon:'fists',base:{x:0,z:940,set:false},xp:0,level:1,sp:0,perks:[],looted:[],oxygen:100,fog:'',photos:{},guide:[],under:false,storm:false,docs:[],stats:{fish:0,meat:0,crops:0,cooked:0,boat:0,iron:0},boat:null,sail:false,ending:false,pot:null,rotMeat:0,rotFish:0,rotCooked:0,bleed:0,sprain:0,infection:0,x:0,z:940,hp:100,stamina:100,energy:100,hunger:100,thirst:100,warmth:100,time:9,rain:false,pin:null,built:[],found:[],done:[],inv:{wood:0,stone:0,berry:2,fiber:0,water:2,meat:0,fish:0,cooked:0,axe:0,workbench:0,storage:0,bandage:0,remedy:0,splint:0,spear:0,bow:0,ore:0,ironaxe:0,raft:0,boat:0},
+  this.s={v:4,weapon:'fists',base:{x:0,z:940,set:false},stockpile:{x:6,z:936},xp:0,level:1,sp:0,perks:[],looted:[],oxygen:100,fog:'',photos:{},guide:[],under:false,storm:false,docs:[],stats:{fish:0,meat:0,crops:0,cooked:0,boat:0,iron:0},boat:null,sail:false,ending:false,pot:null,rotMeat:0,rotFish:0,rotCooked:0,bleed:0,sprain:0,infection:0,x:0,z:940,hp:100,stamina:100,energy:100,hunger:100,thirst:100,warmth:100,time:9,rain:false,pin:null,built:[],found:[],done:[],inv:{wood:12,stone:6,berry:4,fiber:4,water:2,meat:0,fish:0,cooked:0,axe:0,workbench:0,storage:0,bandage:0,remedy:0,splint:0,spear:0,bow:0,ore:0,ironaxe:0,raft:0,boat:0},
    car:{x:14,z:938,ry:Math.PI},drive:false,bike:{x:-8,z:938,ry:Math.PI},ride:false,horse:{x:-20,z:936,ry:Math.PI},canter:false,fly:false,flyY:0,
    dog:{x:-3,z:942,ry:Math.PI,mode:'heel',stayX:0,stayZ:940},
-   partner:{x:-6,z:932,ry:0,mode:'follow',careCd:0,hp:100,swingT:0,mounted:false}};
+   partner:{x:-6,z:932,ry:0,mode:'follow',careCd:0,hp:100,swingT:0,mounted:false,danceT:0}};
   this.wrecks=Array.from({length:8},(_,i)=>{const ang=i*.785+.3,r=i<4?260+i*140:75,p=PLACES[5+i%4];return{name:['Rusted Truck','Sunken Hull','Supply Crate','Watch Wreck','Cargo Pod','Relay Van','Lab Cart','Cove Skiff'][i],x:i<4?Math.cos(ang)*r:p.x+Math.cos(ang)*r,z:i<4?Math.sin(ang)*r:p.y+Math.sin(ang)*r,until:0}});
   this.msg='';this.cool=0;
   let seed=3;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
   this.nodes=Array.from({length:95},(_,i)=>{const p=PLACES[i%5],a=rnd()*7,r=12+rnd()*65;return{type:['wood','stone','berry','fiber'][(i/5|0)%4],x:p.x+Math.cos(a)*r,z:p.y-Math.abs(Math.sin(a)*r),until:0}});
   for(let k=5;k<9;k++)for(let n=0;n<14;n++){const p=PLACES[k],a=rnd()*6.28,r=25+rnd()*100,t=[['wood','fiber','berry','fiber'],['ore','stone','ore','stone','wood'],['stone','wood','fiber'],['berry','ore','wood','fiber']][k-5];this.nodes.push({type:t[n%t.length],x:p.x+Math.cos(a)*r,z:p.y+Math.sin(a)*r,until:0})}
-  this.trees=Array.from({length:150},(_,i)=>{const p=PLACES[i%5],a=rnd()*6.28,r=10+rnd()*140,x=p.x+Math.cos(a)*r,z=p.y+Math.sin(a)*r;return{kind:['pine','birch','ember'][i%3],x,z,hp:3,until:0}});
-  this.men=['Bram','Cato','Dax','Eli','Finn','Garr','Hale','Ivo'].map((name,i)=>({name,x:2+i*2.2,z:934+((i%2)?-1.5:1.5),ry:0,job:i===0?'builder':i===1?'builder':i===2?'guard':i===3?'cook':'gatherer',work:0,rest:i%3,target:null,moving:false,haul:{wood:0,stone:0,fiber:0,berry:0}}));
-  this.women=['Aria','Bella','Cora','Dara','Eva','Faye','Gina','Hana','Iris','Juno'].map((name,i)=>({name,x:-2-i*2.0,z:936+((i%2)?-1.2:1.2),ry:0,job:i<6?'caretaker':i===6?'gatherer':'cook',work:0,rest:i%3,target:null,moving:false}));
-  this.bots=this.men; // keep saved-bot compat
+  this.trees=Array.from({length:160},(_,i)=>{const p=PLACES[i%5],a=rnd()*6.28,r=10+rnd()*140,x=p.x+Math.cos(a)*r,z=p.y+Math.sin(a)*r;return{kind:['pine','birch','ember'][i%3],x,z,hp:3,until:0}});
+  const mn=['Bram','Cato','Dax','Eli','Finn','Garr','Hale','Ivo','Jax','Kian','Lio','Milo','Nico','Oren','Pike','Quin'];
+  this.men=mn.map((name,i)=>({name,x:2+i*1.6,z:934+((i%2)?-1.5:1.5),ry:0,job:i<5?'builder':i<8?'gatherer':i<11?'guard':'cook',work:0,rest:i%3,target:null,moving:false,haul:{wood:0,stone:0,fiber:0,berry:0},hauling:false}));
+  const wn=['Aria','Bella','Cora','Dara','Eva','Faye','Gina','Hana','Iris','Juno','Kira','Lena','Mira','Nia','Opal','Pia','Rhea','Sara','Tara','Uma'];
+  this.women=wn.map((name,i)=>({name,x:-2-i*1.5,z:936+((i%2)?-1.2:1.2),ry:0,job:i<12?'caretaker':i<16?'gatherer':'cook',work:0,rest:i%3,target:null,moving:false}));
+  this.bots=this.men;
  }
  say(t){this.msg=t}
  mission(n){if(!this.s.done.includes(n)){this.s.done.push(n);this.say('Mission complete: '+n)}}
@@ -212,7 +216,7 @@ class GameServer{
  ready(b){return(b.p===undefined||b.p>=1)&&(b.hp===undefined||b.hp>0)}
  blocked(x,z,r){for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const c of this.solids.get(((x>>4)+i)+','+((z>>4)+j))||[])if(Math.hypot(x-c.x,z-c.z)<c.r+r)return true;return this.s.built.some(b=>!['floor','door','gate'].includes(b.k)&&Math.hypot(x-b.x,z-b.z)<STRUCT[b.k].r+r)}
  check(k,x,z){const i=this.s.inv,miss=Object.entries(RECIPES[k]).filter(([r,q])=>i[r]<this.cost(q));if(!(i[k]>0)&&miss.length)return 'Need '+miss.map(([r,q])=>this.cost(q)+' '+r).join(', ');if(height(x,z)<.8)return 'Too close to the water';const h=[[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]].map(([a,b])=>height(x+a,z+b));if(Math.max(...h)-Math.min(...h)>1.1)return 'The ground is too steep';if(this.blocked(x,z,STRUCT[k].r+.3))return 'Something is in the way';return ''}
- place(k,x,z,rot=0){const why=this.check(k,x,z);if(why){this.say(why);return why}const i=this.s.inv;if(i[k]>0)i[k]--;else for(const r in RECIPES[k])i[r]-=this.cost(RECIPES[k][r]);this.s.built.push({k,x,z,rot,p:0,...(k==='storage'?{inv:{}}:{}),...(k==='palace'?{lv:1,hp:100}:{})});this.dirty=true;this.xp(28);if(k==='campfire')this.mission('Craft campfire');if(k==='kennel'){this.s.dog.stayX=x;this.s.dog.stayZ=z}if(k==='stable'){this.s.horse.x=x+2;this.s.horse.z=z+2}this.say('Building '+k+'. Stay close until it is finished');return ''}
+ place(k,x,z,rot=0){const why=this.check(k,x,z);if(why){this.say(why);return why}const i=this.s.inv;if(i[k]>0)i[k]--;else for(const r in RECIPES[k])i[r]-=this.cost(RECIPES[k][r]);this.s.built.push({k,x,z,rot,p:0,...(k==='storage'?{inv:{}}:{}),...(k==='palace'?{lv:1,hp:100,_matWood:0,_matStone:0}:{})});this.dirty=true;this.xp(28);if(k==='campfire')this.mission('Craft campfire');if(k==='kennel'){this.s.dog.stayX=x;this.s.dog.stayZ=z}if(k==='stable'){this.s.horse.x=x+2;this.s.horse.z=z+2}if(k==='palace'){this.s.stockpile={x:x+7,z:z+7}}this.say('Building '+k+'. Stay close until it is finished');return ''}
  dismantle(idx){const b=this.s.built[idx],i=this.s.inv;if(!b||!this.near(b,8))return;for(const [r,q] of Object.entries(RECIPES[b.k]))i[r]+=Math.floor(q/2);for(const [r,q] of Object.entries(b.inv||{}))i[r]=(i[r]||0)+q;this.s.built.splice(idx,1);this.dirty=true;this.say('Dismantled '+b.k+'. Half the materials returned');const p=this.s.pot;if(p&&!this.s.built.some(c=>c.k==='campfire'&&Math.hypot(c.x-p.x,c.z-p.z)<10)){i.cooked+=p.n;this.s.pot=null}}
  story(){const s=this.s,c=(n,ok)=>{if(ok)this.mission(n)},n=p=>s.docs.filter(d=>d.startsWith(p)).length;c('Build a boat',s.stats.boat>0);c('Reach Forgotten Island',s.found.includes(5));c('Read two village records',n('village')>=2);c('Reach Ashen Highlands',s.found.includes(6));c('Forge an iron axe',s.stats.iron>0);c('Reach Research Zone',s.found.includes(7));c('Recover lab records',n('lab')>=2);c('Reach Outer Reach',s.found.includes(8));c('Photograph 3 landmarks',Object.keys(s.photos).length>=3);c('Study the wild',s.guide.length>=5);c('Build a farm',s.built.some(b=>b.k==='farm'&&this.ready(b)));c('Craft a spear',s.inv.spear>0);c('Catch 3 fish',s.stats.fish>=3);c('Cook a meal',s.stats.cooked>0);c('Harvest a crop',s.stats.crops>0);c('Hunt a deer',s.stats.meat>0);}
  readDoc(d){const s=this.s;if(s.docs.includes(d.id))return;s.docs.push(d.id);this.say('Record found: '+d.t);this.xp(45);if(d.id==='vault'){const i=s.inv;i.bandage+=3;i.remedy+=2;i.ore+=6;this.mission('Crack the vault');this.say('Supplies recovered: 3 bandages, 2 remedies, 6 ore')}if(d.id==='truth'){s.ending=true;this.mission('Learn the truth')}}
@@ -268,35 +272,30 @@ class GameServer{
   PLACES.forEach((p,i)=>{if(!s.found.includes(i)&&Math.hypot(p.x-s.x,p.y-s.z)<(i>4?150:30)){s.found.push(i);this.say('Discovery: '+p.n+'. '+p.l);if(i===4)this.mission('Reach Summit')}});
   this.story();
  }
- /* Men servants + Women caretakers tick */
  tickCrowd(dt,now){
-  this.now=now;
-  const palace=this.s.built.find(b=>b.k==='palace');
+  this.now=now;const sp=this.s.stockpile,palace=this.s.built.find(b=>b.k==='palace');
   for(const m of this.men){
    m.moving=false;
-   if(m.work>0){m.work-=dt;if(m.work<=0&&m.target&&m.target.until<now){m.target.until=now+60;m.haul[m.target.type]+=1;m.target=null;m.rest=1.2}continue}
+   if(m.work>0){m.work-=dt;if(m.work<=0){if(m.hauling){m.hauling=false;const h=m.haul;const tot=Object.values(h).reduce((a,b)=>a+b,0);if(tot>0){const d=Math.hypot(sp.x-m.x,sp.z-m.z);if(d<3){this.s.inv.wood+=h.wood;this.s.inv.stone+=h.stone;this.s.inv.fiber+=h.fiber;this.s.inv.berry+=h.berry;m.haul={wood:0,stone:0,fiber:0,berry:0};this.say(m.name+' stocked supplies')}else{m.hauling=true;m.work=.01}}}else if(m.target&&m.target.until<now){m.target.until=now+60;m.haul[m.target.type]=(m.haul[m.target.type]||0)+1;m.target=null;m.hauling=true;m.rest=0}}continue}
    if((m.rest-=dt)>0)continue;
+   if(m.hauling){const d=Math.hypot(sp.x-m.x,sp.z-m.z);if(d>2.5){const nx=m.x+(sp.x-m.x)/d*5*dt,nz=m.z+(sp.z-m.z)/d*5*dt;if(height(nx,nz)>-.5){m.x=nx;m.z=nz;m.ry=Math.atan2(sp.x-m.x,sp.z-m.z);m.moving=true}}else{const h=m.haul;this.s.inv.wood+=h.wood;this.s.inv.stone+=h.stone;this.s.inv.fiber+=h.fiber;this.s.inv.berry+=h.berry;m.haul={wood:0,stone:0,fiber:0,berry:0};m.hauling=false;m.rest=.5;this.say(m.name+' stocked supplies')}continue}
    if(m.job==='builder'){
     const site=palace||this.s.built.find(b=>b.k==='hut');
     if(site){
      const d=Math.hypot(site.x-m.x,site.z-m.z);
-     if(d>2.5){const nx=m.x+(site.x-m.x)/d*4*dt,nz=m.z+(site.z-m.z)/d*4*dt;if(height(nx,nz)>-.5){m.x=nx;m.z=nz;m.ry=Math.atan2(site.x-m.x,site.z-m.z);m.moving=true}continue}
-     // Building pulse
+     if(d>2.8){const nx=m.x+(site.x-m.x)/d*4.2*dt,nz=m.z+(site.z-m.z)/d*4.2*dt;if(height(nx,nz)>-.5){m.x=nx;m.z=nz;m.ry=Math.atan2(site.x-m.x,site.z-m.z);m.moving=true}continue}
      if(palace){
-      if((palace.p??1)<1)palace.p=Math.min(1,(palace.p??1)+dt/STRUCT.palace.t);
-      else if(site.k==='palace'){
-       // workers add wood/stone into site and upgrade when enough
-       site._matWood=(site._matWood||0)+dt*0.6;site._matStone=(site._matStone||0)+dt*0.3;
-       if(site._matWood>=8&&(site.lv||1)<3){site._matWood-=8;site.lv=(site.lv||1)+1;this.dirty=true;this.say('Servants upgraded the palace to level '+site.lv)}
-      }
-     }
+      if((palace.p??1)<1){palace.p=Math.min(1,(palace.p??1)+dt/STRUCT.palace.t);continue}
+      palace._matWood=(palace._matWood||0)+dt*0.8;palace._matStone=(palace._matStone||0)+dt*0.4;
+      if(palace._matWood>=8&&(palace.lv||1)<3){palace._matWood-=8;palace.lv=(palace.lv||1)+1;palace.hp=100;this.dirty=true;this.say('Servants upgraded the palace to level '+palace.lv)}
+     } else if(site.k==='hut'&&(site.p??1)<1){site.p=Math.min(1,(site.p??1)+dt/STRUCT.hut.t)}
     }
     continue;
    }
    if(m.job==='gatherer'){
     if(!m.target||m.target.until>now){const open=this.nodes.filter(n=>n.until<now&&Math.hypot(n.x-m.x,n.z-m.z)<220).sort((p,q)=>Math.hypot(p.x-m.x,p.z-m.z)-Math.hypot(q.x-m.x,q.z-m.z));m.target=open[0]||null}
     const t=m.target;if(!t)continue;const d=Math.hypot(t.x-m.x,t.z-m.z);
-    if(d<1.8){m.work=1.4;continue}
+    if(d<1.8){m.work=1.3;continue}
     const nx=m.x+(t.x-m.x)/d*5*dt,nz=m.z+(t.z-m.z)/d*5*dt;if(height(nx,nz)>-.5){m.x=nx;m.z=nz;m.ry=Math.atan2(t.x-m.x,t.z-m.z);m.moving=true}
     continue;
    }
@@ -310,7 +309,12 @@ class GameServer{
   }
   for(const w of this.women){
    w.moving=false;
-   if(w.job==='caretaker'){const t=this.s.partner,dd=Math.hypot(t.x-w.x,t.z-w.z);if(dd>3){const nx=w.x+(t.x-w.x)/dd*4.2*dt,nz=w.z+(t.z-w.z)/dd*4.2*dt;if(height(nx,nz)>-.5){w.x=nx;w.z=nz;w.ry=Math.atan2(t.x-w.x,t.z-w.z);w.moving=true}}else{w.work=(w.work||0)+dt;if(w.work>4){w.work=0;this.s.hp=Math.min(100,this.s.hp+5);this.say(w.name+' tends to your wounds (+5 HP)')}}continue}
+   if(w.job==='caretaker'){
+    const t=this.s.partner,dd=Math.hypot(t.x-w.x,t.z-w.z);
+    if(dd>3){const nx=w.x+(t.x-w.x)/dd*4.2*dt,nz=w.z+(t.z-w.z)/dd*4.2*dt;if(height(nx,nz)>-.5){w.x=nx;w.z=nz;w.ry=Math.atan2(t.x-w.x,t.z-w.z);w.moving=true}}
+    else{w.work=(w.work||0)+dt;if(w.work>4){w.work=0;this.s.hp=Math.min(100,this.s.hp+5);this.say(w.name+' tends to your wounds (+5 HP)')}}
+    continue;
+   }
    if(w.job==='gatherer'){if(!w.target||w.target.until<now){const open=this.nodes.filter(n=>n.until<now&&Math.hypot(n.x-w.x,n.z-w.z)<200);w.target=open[0]||null}const t=w.target;if(!t)continue;const d=Math.hypot(t.x-w.x,t.z-w.z);if(d<1.8){w.work=1.4;t.until=now+60;this.s.inv[t.type]+=1;continue}const nx=w.x+(t.x-w.x)/d*5*dt,nz=w.z+(t.z-w.z)/d*5*dt;if(height(nx,nz)>-.5){w.x=nx;w.z=nz;w.ry=Math.atan2(t.x-w.x,t.z-w.z);w.moving=true}continue}
    if(w.job==='cook'){const fire=this.s.built.find(b=>b.k==='campfire');if(fire){const d=Math.hypot(fire.x-w.x,fire.z-w.z);if(d>3){const nx=w.x+(fire.x-w.x)/d*4*dt,nz=w.z+(fire.z-w.z)/d*4*dt;if(height(nx,nz)>-.5){w.x=nx;w.z=nz;w.ry=Math.atan2(fire.x-w.x,fire.z-w.z);w.moving=true}}else if(this.s.inv.fish>0){this.s.inv.fish--;this.s.inv.cooked++;this.say(w.name+' cooked fish')}}continue}
   }
@@ -341,7 +345,7 @@ class GameServer{
   next.drive=!!(next.drive&&!next.sail);next.ride=!!(next.ride&&!next.drive&&!next.sail);next.canter=!!(next.canter&&!next.ride&&!next.drive&&!next.sail);
   next.fly=!!(next.fly&&!next.sail&&!next.drive&&!next.ride&&!next.canter);next.flyY=clamp(+next.flyY||0,0,90);
   const dg=next.dog;next.dog=dg&&Number.isFinite(+dg.x)&&Number.isFinite(+dg.z)?{x:+dg.x,z:+dg.z,ry:+dg.ry||0,mode:['heel','stay','hunt','stop'].includes(dg.mode)?dg.mode:'heel',stayX:+dg.stayX||0,stayZ:+dg.stayZ||940}:base.dog;
-  const pt=next.partner;next.partner=pt&&Number.isFinite(+pt.x)&&Number.isFinite(+pt.z)?{x:+pt.x,z:+pt.z,ry:+pt.ry||0,mode:['follow','stay','gather','guard'].includes(pt.mode)?pt.mode:'follow',careCd:+pt.careCd||0,hp:clamp(+pt.hp||100,0,100),swingT:+pt.swingT||0,mounted:!!pt.mounted}:base.partner;
+  const pt=next.partner;next.partner=pt&&Number.isFinite(+pt.x)&&Number.isFinite(+pt.z)?{x:+pt.x,z:+pt.z,ry:+pt.ry||0,mode:['follow','stay','gather','guard'].includes(pt.mode)?pt.mode:'follow',careCd:+pt.careCd||0,hp:clamp(+pt.hp||100,0,100),swingT:+pt.swingT||0,mounted:!!pt.mounted,danceT:+pt.danceT||0}:base.partner;
   this.dirty=true;Object.assign(this.s,next);
   this.nodes.forEach((n,i)=>n.until=this.now+(+world?.nodes?.[i]||0));
   if(world?.trees)this.trees.forEach((t,i)=>t.until=this.now+(+world.trees[i]||0));
@@ -379,8 +383,17 @@ scatter(new THREE.ConeGeometry(2.2,6,7),0x2f5135,3500,4.2,1);
 scatter(cyl(.35,.45,2.4),0x6b4a2c,3500,1,1,.5);
 scatter(rock(1.2),0x85827a,800,.3,9,1.1);
 PLACES.forEach((p,i)=>game.addSolid(p.x,p.y,[4,4,5,3.5,1.5][i]||2));
-const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(.18,.55,3),mat(0x6f8f45),800);grass.frustumCulled=false;scene.add(grass);let grassKey='';
-function growGrass(px,pz){const cx=Math.round(px/9)*3,cz=Math.round(pz/9)*3,key=cx+','+cz;if(key===grassKey)return;grassKey=key;for(let n=0;n<800;n++){const i=cx+n%30-15,j=cz+(n/30|0)-15,x=(i+hash(i,j))*3,z=(j+hash(j,i+3))*3,h=height(x,z);dummy.position.set(x,h+.2,z);dummy.scale.setScalar(h>2&&h<45&&hash(i+9,j)>.3?.6+hash(i,j+5):0);dummy.updateMatrix();grass.setMatrixAt(n,dummy.matrix)}grass.instanceMatrix.needsUpdate=true;}
+/* grass */
+const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(.18,.55,3),mat(0x6f8f45),900);grass.frustumCulled=false;scene.add(grass);let grassKey='';
+function growGrass(px,pz){const cx=Math.round(px/9)*3,cz=Math.round(pz/9)*3,key=cx+','+cz;if(key===grassKey)return;grassKey=key;for(let n=0;n<900;n++){const i=cx+n%30-15,j=cz+(n/30|0)-15,x=(i+hash(i,j))*3,z=(j+hash(j,i+3))*3,h=height(x,z);dummy.position.set(x,h+.2,z);dummy.scale.setScalar(h>2&&h<45&&hash(i+9,j)>.3?.6+hash(i,j+5):0);dummy.updateMatrix();grass.setMatrixAt(n,dummy.matrix)}grass.instanceMatrix.needsUpdate=true;}
+/* flowers + falling leaves */
+const flowerCols=[0xff7ab8,0xffd54f,0xb39ddb,0x4fc3f7,0xff8a65];
+const flowerMeshes=flowerCols.map(c=>{const m=new THREE.InstancedMesh(new THREE.ConeGeometry(.2,.5,5),mat(c),250);m.frustumCulled=false;scene.add(m);return m});
+const leaves=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.02,.12),mat(0xcaa04a),280);leaves.frustumCulled=false;scene.add(leaves);
+const leafState=Array.from({length:280},()=>({x:0,y:0,z:0,vy:0,vy0:0,rot:0,ph:Math.random()*6.28}));
+let flowerKey='';
+function growFlowers(px,pz){const cx=Math.round(px/14)*4,cz=Math.round(pz/14)*4,key=cx+','+cz;if(key===flowerKey)return;flowerKey=key;flowerCols.forEach((c,ci)=>{const m=flowerMeshes[ci];for(let n=0;n<250;n++){const i=cx+n%25-12,j=cz+(n/25|0)-12,x=(i+hash(i+ci*31,j+ci*7))*4,z=(j+hash(j+ci*17,i+ci*5))*4,h=height(x,z);const ok=h>2&&h<45&&hash(i+ci,j+9)>.55;dummy.position.set(x,h+.28,z);dummy.scale.setScalar(ok?.6+hash(i+3,j+ci)*.5:0);dummy.updateMatrix();m.setMatrixAt(n,dummy.matrix)}m.instanceMatrix.needsUpdate=true})}
+function tickLeaves(dt,px,pz){const cx=Math.round(px/6)*6,cz=Math.round(pz/6)*6;for(let n=0;n<280;n++){const st=leafState[n];if(st.y<=0||Math.abs(st.x-px)>30||Math.abs(st.z-pz)>30){const i=cx+((n%28)-14)*1.1,j=cz+((n/28|0)-5)*1.1;st.x=i+hash(n,1)*1.5;st.z=j+hash(n,2)*1.5;st.y=height(st.x,st.z)+5+hash(n,3)*4;st.vy=0;st.rot=hash(n,4)*6.28}st.vy-=dt*.8;st.y+=st.vy*dt*.45;st.rot+=dt*(1+hash(n,5));if(st.y<height(st.x,st.z)+.05){st.y=-1}dummy.position.set(st.x,st.y,st.z);dummy.rotation.set(st.rot*.7,st.rot,st.rot*.4);dummy.scale.setScalar(1);dummy.updateMatrix();leaves.setMatrixAt(n,dummy.matrix)}leaves.instanceMatrix.needsUpdate=true;}
 const lm=PLACES.map(p=>group(p.x,p.y));
 add(lm[0],box(5,3,13),0x8c4632,0,1.2).rotation.z=.18;add(lm[0],box(3,2.5,4),0xd9d2c0,.4,3.8,2);add(lm[0],cyl(.15,.15,7),0x4a3a2a,0,6,-3);
 add(lm[1],rock(4),0x8d9088,0,2);add(lm[1],box(3,2,11),0x777b74,7,1);add(lm[1],box(2,8,2),0x8d9088,-7,3).rotation.z=.5;
@@ -430,9 +443,11 @@ const nodeMesh=game.nodes.map(n=>{const g=group(n.x,n.z);if(n.type==='wood')for(
 const treeMeshes=game.trees.map(t=>{const g=group(t.x,t.z);add(g,cyl(.28,.42,3.4,6),t.kind==='birch'?0xd8d2c7:0x6b4a2c,0,1.7);const cc=t.kind==='pine'?0x244c32:t.kind==='birch'?0x588a4a:0xb84a27;add(g,new THREE.ConeGeometry(t.kind==='ember'?2.1:1.9,5.2,6),cc,0,5.2);return g});
 const spots=[-90,70,150].map(x=>{let z=940;while(height(x,z)>0&&z<1200)z++;const g=group(x,z);g.position.y=.15;add(g,new THREE.TorusGeometry(1.5,.08,4,20),0xffffff).rotation.x=1.57;add(g,rock(.25),0xe8442c,0,.2);return{x,z,g}});
 const deer=Array.from({length:18},(_,i)=>{const p=PLACES[i%2],x=p.x+(hash(i,2)-.5)*160,z=p.y-30-hash(i,3)*90,g=group(x,z);add(g,box(.7,.7,1.5),0xa8703f,0,1.2);add(g,box(.4,.9,.4),0xa8703f,0,1.7,.7);add(g,box(.45,.4,.6),0x8a5a33,0,2.2,.9);for(const a of [-.25,.25]){for(const b of [-.55,.55])add(g,box(.15,.9,.15),0x6b4428,a,.45,b);add(g,box(.08,.6,.08),0xe0d2b0,a,2.6,.8).rotation.z=-a*2}return{g,spawnX:x,spawnZ:z,wanderAngle:hash(i,4)*6.28,wanderT:1+hash(i,5)*3,fleeT:0,dead:0,hp:80,flash:0}});
-const rabbits=Array.from({length:22},(_,i)=>{const a=hash(i,61)*6.28,r=40+hash(i,62)*860,x=Math.cos(a)*r,z=Math.sin(a)*r,g=group(x,z);add(g,box(.32,.28,.54),0xd8cfc2,0,.22);add(g,box(.22,.2,.24),0xc9bfb2,0,.38,.28);add(g,box(.06,.24,.08),0xf2e8dc,-.07,.58,.24);add(g,box(.06,.24,.08),0xf2e8dc,.07,.58,.24);return{g,spawnX:x,spawnZ:z,dir:hash(i,63)*7,t:0,dead:0,hp:24,flash:0}});
+const rabbits=Array.from({length:32},(_,i)=>{const a=hash(i,61)*6.28,r=40+hash(i,62)*860,x=Math.cos(a)*r,z=Math.sin(a)*r,g=group(x,z);add(g,box(.32,.28,.54),0xd8cfc2,0,.22);add(g,box(.22,.2,.24),0xc9bfb2,0,.38,.28);add(g,box(.06,.24,.08),0xf2e8dc,-.07,.58,.24);add(g,box(.06,.24,.08),0xf2e8dc,.07,.58,.24);return{g,spawnX:x,spawnZ:z,dir:hash(i,63)*7,t:0,dead:0,hp:24,flash:0}});
+/* birds */
+const birds=Array.from({length:22},(_,i)=>{const a=hash(i,71)*6.28,r=80+hash(i,72)*700,x=Math.cos(a)*r,z=Math.sin(a)*r,g=new THREE.Group();g.position.set(x,20+hash(i,73)*20,z);const wingL=add(g,box(.9,.08,.25),0xe8e8e8,.4,0,0),wingR=add(g,box(.9,.08,.25),0xe8e8e8,-.4,0,0),body=add(g,box(.3,.25,.7),0xd8d8d8,0,0,0);scene.add(g);return{g,wingL,wingR,ph:hash(i,74)*6.28,a,r,y:g.position.y,spd:20+hash(i,75)*10,dir:hash(i,76)*6.28}});
 const predatorMeshes=PRED.map(([kind,x,z,hp,dmg],i)=>{const g=group(x,z);if(kind==='stalker'){add(g,box(.7,.65,1.6),0x4b5563,0,.72);add(g,box(.42,.45,.5),0x3a4048,0,.85,.9);add(g,box(.14,.28,.14),0x2a2e33,-.15,1.12,.9);add(g,box(.14,.28,.14),0x2a2e33,.15,1.12,.9);for(const[lx,lz]of[[-.25,.55],[.25,.55],[-.25,-.55],[.25,-.55]])add(g,box(.16,.55,.16),0x2a2e33,lx,.28,lz);add(g,box(.06,.06,.06),0xff3030,-.1,.95,1.16).material=new THREE.MeshBasicMaterial({color:0xff3030});add(g,box(.06,.06,.06),0xff3030,.1,.95,1.16).material=new THREE.MeshBasicMaterial({color:0xff3030})}else{add(g,box(1.3,1,1.9),0x5d3a1a,0,1);add(g,box(.75,.65,.7),0x4a2e15,0,1.25,1.15);for(const[lx,lz]of[[-.42,.6],[.42,.6],[-.42,-.6],[.42,-.6]])add(g,box(.3,.75,.3),0x3a2410,lx,.38,lz);add(g,box(.12,.12,.12),0xff5020,-.15,1.28,1.5).material=new THREE.MeshBasicMaterial({color:0xff5020});add(g,box(.12,.12,.12),0xff5020,.15,1.28,1.5).material=new THREE.MeshBasicMaterial({color:0xff5020})}return{g,kind,hp,maxHp:hp,dmg,homeX:x,homeZ:z,state:'PATROL',patrolAngle:hash(i,7)*6.28,patrolT:0,attackCd:0,respawnT:0,dead:false}});
-/* ============ PLAYER RIG (you — hero outfit) ============ */
+/* Player rig */
 const player=group(0,0),body=group(0,0,player);
 const rig=(()=>{
 const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness,flatShading:true});
@@ -456,15 +471,23 @@ for(const [side,s] of [['left',1],['right',-1]]){
 }
 const tool=joint('tool',parts.rightHand,0,0,0);tool.rotation.x=Math.PI/2;mesh(tool,cyl(.025,.03,.65,6),M.wood,0,.2,0);mesh(tool,box(.055,.14,.18),M.steel,0,.47,.06);mesh(tool,box(.02,.2,.05),M.steel,0,.47,.17);
 const spearMesh=new THREE.Group();spearMesh.visible=false;parts.rightHand.add(spearMesh);mesh(spearMesh,cyl(.025,.025,1.6,6),M.wood,0,.5,0);mesh(spearMesh,new THREE.ConeGeometry(.07,.28,4),M.steel,0,1.4,0);
-const bowMesh=new THREE.Group();bowMesh.visible=false;parts.rightHand.add(bowMesh);mesh(bowMesh,new THREE.TorusGeometry(.42,.03,5,12,Math.PI),M.leather,0,.35,0).rotation.z=Math.PI/2;
+/* Bow fixed: upright grip, curved bow pointing forward */
+const bowMesh=new THREE.Group();bowMesh.visible=false;parts.rightHand.add(bowMesh);
+const bowArc=new THREE.Mesh(new THREE.TorusGeometry(.42,.03,5,12,Math.PI),M.leather);bowArc.rotation.set(0,0,Math.PI/2);bowMesh.add(bowArc);
+const bowString=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.84,4),M.dark);bowString.position.set(0,.42,0);bowMesh.add(bowString);
+bowMesh.rotation.set(0,0,0);
 const torch=joint('flashlight',parts.leftHand,0,0,0);mesh(torch,cyl(.035,.035,.22),M.dark,0,-.04,0);mesh(torch,cyl(.035,.055,.07),M.steel,0,-.18,0);mesh(torch,cyl(.045,.045,.01),M.lens,0,-.22,0);
-const beam=new THREE.SpotLight(0xfff0c0,0,14,.38,.5,1.2);beam.position.set(0,-.23,0);beam.target.position.set(0,-3,0);torch.add(beam,beam.target);
+/* Torch beam fixed to point forward from hand, not down */
+const beam=new THREE.SpotLight(0xfff0c0,0,22,.5,.6,1.1);
+beam.position.set(0,-.2,.2);
+beam.target.position.set(0,-.1,-6);
+torch.add(beam,beam.target);
 characterRoot.scale.setScalar(1.35);body.add(characterRoot);
 return{parts,hips,torso,head,backpack,tool,spearMesh,bowMesh,beam,M};
 })();
 const {parts,hips,torso,head,backpack,tool,spearMesh,bowMesh,beam,M}=rig;
 let phase=0,aiming=false,diving=false,submerged=false;
-/* ============ BOT/CLONE FACTORY ============ */
+/* clone factory */
 function cloneRig(jacketColor,pantsColor){
  const g=group(0,0),m=body.children[0].clone(true),lights=[];
  m.traverse(o=>{if(o.isLight)lights.push(o);if(o.isMesh){if(o.material===M.jacket)o.material=mat(jacketColor);else if(o.material===M.pants)o.material=mat(pantsColor)}});
@@ -472,11 +495,11 @@ function cloneRig(jacketColor,pantsColor){
  const p=n=>m.getObjectByName(n);
  return{g,parts:{leftLeg:p('leftLeg'),rightLeg:p('rightLeg'),leftKnee:p('leftKnee'),rightKnee:p('rightKnee'),leftArm:p('leftArm'),rightArm:p('rightArm'),torso:p('torso'),hips:p('hips')},animPhase:0,moving:false};
 }
-/* Men servants (workers) */
-const menMeshes=game.men.map((m,i)=>cloneRig([0x5b6a4a,0x6b5a3a,0x4a5a6a,0x7a5a3a][i%4],0x33383f));
-/* Women caretakers */
-const womenMeshes=game.women.map((w,i)=>cloneRig([0xc98a6a,0xa8708a,0x8a70a8,0xc09060][i%4],0x4a3a4a));
-/* ============ LYRA (tasteful, athletic woman) ============ */
+const menColors=[0x5b6a4a,0x6b5a3a,0x4a5a6a,0x7a5a3a];
+const menMeshes=game.men.map((m,i)=>cloneRig(menColors[i%4],0x33383f));
+const womenColors=[0xc98a6a,0xa8708a,0x8a70a8,0xc09060,0xd0a080];
+const womenMeshes=game.women.map((w,i)=>cloneRig(womenColors[i%5],0x4a3a4a));
+/* Lyra */
 function buildLyra(){
  const L={
   skin:new THREE.MeshStandardMaterial({color:0xd9a87f,roughness:.7,flatShading:true}),
@@ -555,12 +578,24 @@ function buildLyra(){
  lmesh(tool,lcyl(0.025,0.03,0.62,6),L.wood,0,0.2,0);lmesh(tool,lbox(0.05,0.13,0.17),L.steel,0,0.45,0.06);
  const torch=ljoint('flashlight',lp.leftHand,0,0,0);
  lmesh(torch,lcyl(0.032,0.032,0.2),L.dark,0,-0.04,0);lmesh(torch,lcyl(0.032,0.05,0.06),L.steel,0,-0.17,0);
+ const beamL=new THREE.SpotLight(0xfff0c0,0,16,.5,.6,1.1);beamL.position.set(0,-.18,.2);beamL.target.position.set(0,-.1,-5);torch.add(beamL,beamL.target);
  characterRoot.scale.setScalar(1.42);
- return{g,parts:lp,animPhase:0,moving:false,swingT:0,mat:L};
+ return{g,parts:lp,animPhase:0,moving:false,swingT:0,mat:L,beamL,danceT:0};
 }
 const partnerObj=buildLyra();scene.add(partnerObj.g);
 const heartSprite=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='52px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('❤️',32,36);const tex=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sp.scale.set(1.2,1.2,1);sp.visible=false;scene.add(sp);return sp})();
 let heartT=0;
+/* arrows */
+const arrows=[];
+function fireArrow(target){
+ const w=game.activeWeapon();if(!w.ranged)return false;
+ const start=new V(s.x,height(s.x,s.z)+1.5,s.z);
+ const end=new V(target.g.position.x,height(target.g.position.x,target.g.position.z)+1.2,target.g.position.z);
+ const m=add(scene,cyl(.03,.03,1.3,5),0xd9b36c,start.x,start.y,start.z);
+ m.lookAt(end);m.rotateX(Math.PI/2);
+ arrows.push({m,start,end,t:0,target,w});swing=.7;return true;
+}
+/* fishing visuals */
 const rod=new THREE.Group(),tip=new THREE.Object3D();rod.rotation.x=2.35;rod.visible=false;parts.rightHand.add(rod);add(rod,cyl(.015,.04,1.8),0x9a6a3a,0,.8);add(rod,cyl(.07,.07,.08),0xb8c0c4,.06,.15).rotation.z=1.57;tip.position.y=1.7;rod.add(tip);
 const linePts=Array.from({length:14},()=>new V()),fishLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(linePts),new THREE.LineBasicMaterial({color:0xffffff}));fishLine.frustumCulled=false;scene.add(fishLine);
 const float=new THREE.Group();scene.add(float);add(float,rock(.22),0xe8442c,0,.12);add(float,rock(.14),0xffffff,0,.34);
@@ -569,22 +604,31 @@ const splash=()=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.6,.05,4,18),ne
 const jumpers=spots.flatMap((p,i)=>[0,1].map(k=>({p,f:makeFish(),r:splash(),off:i*1.3+k*2.1,side:k?3:-3})));
 const caught=makeFish();let cast=null,fly=-9,lastFish=s.inv.fish;
 function fishing(){for(const j of jumpers){const t=(now+j.off)%4.2,up=t<1.1,u=t/1.1,x=j.p.x+j.side+u*2.4-1.2,z=j.p.z+4;j.f.visible=up;j.f.position.set(x,Math.sin(u*Math.PI)*2.2,z);j.f.rotation.set(0,1.57,0);j.f.rotateX((u-.5)*2.4);j.r.visible=t>=1&&t<1.7;j.r.position.set(j.p.x+j.side+1.2,.2,z);j.r.scale.setScalar(.4+(t-1)*2)}const l=game.line;if(l&&!cast){const p=spots.find(p=>game.near(p,6));if(p)cast={l,x:p.x,z:p.z+4,t:now}}if(cast&&s.inv.fish>lastFish){fly=now;caught.userData={x:cast.x,z:cast.z}}lastFish=s.inv.fish;if(!l)cast=null;else if(cast&&cast.l!==l)cast.l=l;rod.visible=!!cast||now-fly<1;fishLine.visible=float.visible=!!cast;if(rod.visible){tool.visible=false;spearMesh.visible=false;bowMesh.visible=false}if(cast){const age=now-cast.t,bite=now>=l.bite;player.rotation.y=Math.atan2(cast.x-s.x,cast.z-s.z);parts.rightArm.rotation.x=age<.35?-2.7:-1.1+(bite?Math.sin(now*30)*.15:0);parts.rightElbow.rotation.x=-.35;const u=clamp((age-.3)/.5,0,1);player.updateMatrixWorld(true);const a=tip.getWorldPosition(new V());float.position.set(a.x+(cast.x-a.x)*u,a.y*(1-u)+Math.sin(u*Math.PI)*1.5+(bite?-.15+Math.sin(now*25)*.15:Math.sin(now*3)*.06)*u,a.z+(cast.z-a.z)*u);linePts.forEach((v,i)=>{const k=i/13;v.lerpVectors(a,float.position,k);v.y-=Math.sin(k*Math.PI)*(bite?.05:.5)*u});fishLine.geometry.setFromPoints(linePts)}const c=(now-fly)/1;caught.visible=c>=0&&c<1;if(caught.visible){const o=caught.userData;caught.position.set(o.x+(s.x-o.x)*c,c*(player.position.y+1.8)+Math.sin(c*Math.PI)*3,o.z+(s.z-o.z)*c);caught.rotation.set(Math.sin(now*20)*.5,now*6,0)}}
-/* ============ ANIMATIONS ============ */
+/* animations */
 let animPhase=0;
-function animate(dt,len,sprint){if(swing>0)swing=Math.max(0,swing-dt);const moving=len>.05&&!s.sail&&!s.under&&!s.drive&&!s.ride&&!s.canter;const rate=moving?(sneak?5:(sprint?14:9)):0;animPhase+=dt*rate;const stride=moving?(sprint?.85:.55):0;const sw=Math.sin(animPhase),sw2=Math.sin(animPhase*2);parts.leftLeg.rotation.x=sw*stride;parts.rightLeg.rotation.x=-sw*stride;parts.leftKnee.rotation.x=moving?Math.max(0,-sw)*1.3*stride+.1*stride:0;parts.rightKnee.rotation.x=moving?Math.max(0,sw)*1.3*stride+.1*stride:0;parts.leftArm.rotation.x=-sw*stride*.8;parts.rightArm.rotation.x=sw*stride*.8;parts.leftElbow.rotation.x=moving?-.3-.25*Math.max(0,-sw):-.08;parts.rightElbow.rotation.x=moving?-.3-.25*Math.max(0,sw):-.08;parts.leftArm.rotation.z=.14;parts.rightArm.rotation.z=-.14;parts.torso.rotation.y=sw*stride*.14;parts.torso.rotation.x=(moving?(sprint?.18:.08):0)+Math.sin(now*2)*.015;parts.head.rotation.y=-sw*stride*.1;parts.hips.position.y=.92+Math.abs(sw2)*(moving?.05:.012);parts.hips.rotation.z=sw*stride*.05;if(!moving){parts.leftArm.rotation.x*=.2;parts.rightArm.rotation.x*=.2}if(sneak&&!s.sail){parts.hips.position.y=.72;parts.leftLeg.rotation.x=-.45;parts.rightLeg.rotation.x=-.45;parts.leftKnee.rotation.x=.75;parts.rightKnee.rotation.x=.75;parts.torso.rotation.x=.35}if(jumpY>0||vy>0){parts.leftLeg.rotation.x=-.55;parts.rightLeg.rotation.x=-.3;parts.leftKnee.rotation.x=.95;parts.rightKnee.rotation.x=.65;parts.leftArm.rotation.x=-1.2;parts.rightArm.rotation.x=-1.2}if(swing>0){const u=1-swing/.8,arc=Math.sin(u*Math.PI);parts.rightArm.rotation.x=-2.4*arc;parts.rightArm.rotation.z=-.25*arc;parts.rightElbow.rotation.x=-.45*arc;parts.torso.rotation.y-=.35*arc;parts.head.rotation.y-=.15*arc}const wpn=s.weapon;tool.visible=wpn==='fists';spearMesh.visible=wpn==='spear';bowMesh.visible=wpn==='bow';beam.intensity=aiming?2.5:0;beam.visible=aiming;}
+function animate(dt,len,sprint){if(swing>0)swing=Math.max(0,swing-dt);const moving=len>.05&&!s.sail&&!s.under&&!s.drive&&!s.ride&&!s.canter;const rate=moving?(sneak?5:(sprint?14:9)):0;animPhase+=dt*rate;const stride=moving?(sprint?.85:.55):0;const sw=Math.sin(animPhase),sw2=Math.sin(animPhase*2);parts.leftLeg.rotation.x=sw*stride;parts.rightLeg.rotation.x=-sw*stride;parts.leftKnee.rotation.x=moving?Math.max(0,-sw)*1.3*stride+.1*stride:0;parts.rightKnee.rotation.x=moving?Math.max(0,sw)*1.3*stride+.1*stride:0;parts.leftArm.rotation.x=-sw*stride*.8;parts.rightArm.rotation.x=sw*stride*.8;parts.leftElbow.rotation.x=moving?-.3-.25*Math.max(0,-sw):-.08;parts.rightElbow.rotation.x=moving?-.3-.25*Math.max(0,sw):-.08;parts.leftArm.rotation.z=.14;parts.rightArm.rotation.z=-.14;parts.torso.rotation.y=sw*stride*.14;parts.torso.rotation.x=(moving?(sprint?.18:.08):0)+Math.sin(now*2)*.015;parts.head.rotation.y=-sw*stride*.1;parts.hips.position.y=.92+Math.abs(sw2)*(moving?.05:.012);parts.hips.rotation.z=sw*stride*.05;if(!moving){parts.leftArm.rotation.x*=.2;parts.rightArm.rotation.x*=.2}if(sneak&&!s.sail){parts.hips.position.y=.72;parts.leftLeg.rotation.x=-.45;parts.rightLeg.rotation.x=-.45;parts.leftKnee.rotation.x=.75;parts.rightKnee.rotation.x=.75;parts.torso.rotation.x=.35}if(jumpY>0||vy>0){parts.leftLeg.rotation.x=-.55;parts.rightLeg.rotation.x=-.3;parts.leftKnee.rotation.x=.95;parts.rightKnee.rotation.x=.65;parts.leftArm.rotation.x=-1.2;parts.rightArm.rotation.x=-1.2}if(swing>0){const u=1-swing/.8,arc=Math.sin(u*Math.PI);parts.rightArm.rotation.x=-2.4*arc;parts.rightArm.rotation.z=-.25*arc;parts.rightElbow.rotation.x=-.45*arc;parts.torso.rotation.y-=.35*arc;parts.head.rotation.y-=.15*arc}
+ const wpn=s.weapon;tool.visible=wpn==='fists';spearMesh.visible=wpn==='spear';bowMesh.visible=wpn==='bow';
+ beam.intensity=aiming?3.5:0;beam.visible=aiming;
+}
 function animateRig(p,phase,moving,hipBase=0.92){if(!p||!p.leftLeg)return;const sw=Math.sin(phase),sw2=Math.sin(phase*2),stride=moving?.55:0;p.leftLeg.rotation.x=sw*stride;p.rightLeg.rotation.x=-sw*stride;p.leftKnee.rotation.x=moving?Math.max(0,-sw)*1.3*stride+.1*stride:0;p.rightKnee.rotation.x=moving?Math.max(0,sw)*1.3*stride+.1*stride:0;p.leftArm.rotation.x=-sw*stride*.8;p.rightArm.rotation.x=sw*stride*.8;p.torso.rotation.y=sw*stride*.14;p.torso.rotation.x=Math.sin(now*2)*.02;p.hips.position.y=hipBase+Math.abs(sw2)*(moving?.05:.012);}
 function animateCrowd(dt){
  game.men.forEach((m,i)=>{const o=menMeshes[i];if(m.moving)o.animPhase+=dt*8;o.g.position.set(m.x,height(m.x,m.z),m.z);o.g.rotation.y=m.ry;o.g.visible=!s.under;animateRig(o.parts,o.animPhase,m.moving)});
  game.women.forEach((w,i)=>{const o=womenMeshes[i];if(w.moving)o.animPhase+=dt*8;o.g.position.set(w.x,height(w.x,w.z),w.z);o.g.rotation.y=w.ry;o.g.visible=!s.under;animateRig(o.parts,o.animPhase,w.moving)});
 }
 function animatePartner(dt){
- const pt=s.partner,o=partnerObj;o.g.position.set(pt.x,height(pt.x,pt.z),pt.z);o.g.rotation.y=pt.ry;
+ const pt=s.partner,o=partnerObj;
+ const inVeh=s.drive||s.ride||s.canter;
+ if(inVeh){o.g.visible=false;if(pt.careCd>0)pt.careCd=Math.max(0,pt.careCd-dt);return}
+ o.g.visible=!s.under;
+ o.g.position.set(pt.x,height(pt.x,pt.z),pt.z);o.g.rotation.y=pt.ry;
  if(o.moving)o.animPhase+=dt*8;
  animateRig(o.parts,o.animPhase,o.moving,0.88);
  if(o.parts.leftArm)o.parts.leftArm.rotation.z=0.13+Math.sin(now*2)*0.015;
  if(o.parts.rightArm)o.parts.rightArm.rotation.z=-0.13-Math.sin(now*2)*0.015;
  if(o.parts.braid)o.parts.braid.rotation.x=0.25+Math.sin(now*2.4)*0.05+(o.moving?Math.sin(o.animPhase*2)*0.1:0);
  if(pt.swingT>0){pt.swingT=Math.max(0,pt.swingT-dt);const u=1-pt.swingT/0.6,arc=Math.sin(u*Math.PI);if(o.parts.rightArm){o.parts.rightArm.rotation.x=-2.2*arc;o.parts.rightArm.rotation.z=-0.3*arc;}if(o.parts.rightElbow)o.parts.rightElbow.rotation.x=-0.6*arc;if(o.parts.torso)o.parts.torso.rotation.y-=0.3*arc;}
+ /* dance */
+ if(pt.danceT>0){pt.danceT-=dt;const t=now*6;o.g.rotation.y=pt.ry+Math.sin(t)*.6;if(o.parts.leftArm)o.parts.leftArm.rotation.x=Math.sin(t)*1.2;if(o.parts.rightArm)o.parts.rightArm.rotation.x=-Math.sin(t)*1.2;if(o.parts.hips)o.parts.hips.position.y=.88+Math.abs(Math.sin(t*2))*.12;if(o.parts.torso)o.parts.torso.rotation.z=Math.sin(t*2)*.25;}
  if(heartT>0){heartT=Math.max(0,heartT-dt);heartSprite.visible=true;heartSprite.position.set(pt.x,height(pt.x,pt.z)+2.3+Math.sin(now*6)*0.12,pt.z);heartSprite.material.opacity=Math.min(1,heartT/0.6);}else heartSprite.visible=false;
 }
 let dogPhase=0;
@@ -601,9 +645,7 @@ function tickDog(dt){const d=s.dog;let tx=d.x,tz=d.z,spd=0;let dogMoving=false;
 }
 function tickPartner(dt){
  const pt=s.partner,o=partnerObj;let tx=pt.x,tz=pt.z,spd=0;o.moving=false;
- const mounted=(s.drive||s.ride||s.canter);
- if(mounted){pt.mounted=true;pt.x=s.x;pt.z=s.z;o.g.visible=false;pt.ry=player.rotation.y;if(pt.careCd>0)pt.careCd=Math.max(0,pt.careCd-dt);return}
- pt.mounted=false;o.g.visible=!s.under;
+ if(pt.danceT>0){if(pt.careCd>0)pt.careCd=Math.max(0,pt.careCd-dt);return}
  if(pt.mode==='follow'){const ang=player.rotation.y-2.2;tx=s.x+Math.sin(ang)*2.2;tz=s.z+Math.cos(ang)*2.2;spd=6.5;if(Math.hypot(s.x-pt.x,s.z-pt.z)>90){pt.x=s.x+Math.sin(ang)*2;pt.z=s.z+Math.cos(ang)*2}}
  else if(pt.mode==='gather'){const n=game.nodes.find(n=>n.until<now&&Math.hypot(n.x-pt.x,n.z-pt.z)<60);if(n){tx=n.x;tz=n.z;spd=5;if(Math.hypot(tx-pt.x,tz-pt.z)<2.2){n.until=now+60;s.inv[n.type]+=2;game.say('Lyra gathered +2 '+n.type)}}}
  else if(pt.mode==='guard'){const target=predatorMeshes.filter(p=>!p.dead).map(p=>({p,dist:Math.hypot(p.g.position.x-pt.x,p.g.position.z-pt.z)})).filter(o=>o.dist<28).sort((a,b)=>a.dist-b.dist)[0];if(target){tx=target.p.g.position.x;tz=target.p.g.position.z;spd=6;if(target.dist<2.4){pt.careCd-=dt;if(pt.careCd<=0){pt.careCd=1;target.p.hp-=12;showHit('💃 -12');pt.swingT=0.6;if(target.p.hp<=0){target.p.dead=true;target.p.g.visible=false;target.p.respawnT=45;game.say('Lyra defeated a '+target.p.kind+'!')}}}}}
@@ -612,7 +654,7 @@ function tickPartner(dt){
  if(pt.careCd>0)pt.careCd=Math.max(0,pt.careCd-dt);
 }
 function syncVehicles(){carG.position.set(s.car.x,height(s.car.x,s.car.z),s.car.z);carG.rotation.y=s.car.ry;bikeG.position.set(s.bike.x,height(s.bike.x,s.bike.z),s.bike.z);bikeG.rotation.y=s.bike.ry;horseG.position.set(s.horse.x,height(s.horse.x,s.horse.z),s.horse.z);horseG.rotation.y=s.horse.ry;}
-/* ============ STRUCTURES ============ */
+/* structures */
 const builtMeshes=[],fires=Array.from({length:4},()=>{const l=new THREE.PointLight(0xff8a30,0,22,1.5);scene.add(l);return l});
 function makeStruct(g,k){
  if(k==='campfire'){for(let i=0;i<6;i++)add(g,rock(.25),0x777777,Math.cos(i)*.8,.15,Math.sin(i)*.8);add(g,new THREE.ConeGeometry(.45,1.2,6),0xff8a1c,0,.6).material=new THREE.MeshBasicMaterial({color:0xff8a1c})}
@@ -628,11 +670,11 @@ function makeStruct(g,k){
  else if(k==='kennel'){add(g,box(1.4,1.1,1.4),0x8a5a32,0,.55);add(g,new THREE.ConeGeometry(1.2,.8,4),0x5e3422,0,1.4).rotation.y=.785;add(g,box(.7,.7,.25),0x2a1a10,0,.35,.75)}
  else if(k==='stable'){add(g,box(3.8,2.4,2.6),0x7a5738,0,1.2);add(g,new THREE.ConeGeometry(3.2,1.2,4),0x593a24,0,3).rotation.y=.785;add(g,box(1.8,1.6,.3),0x3a2617,0,.8,1.35);add(g,box(3.8,.2,2.6),0x5d3b20,0,.1)}
  else if(k==='hut'){add(g,box(2.6,2,2.2),0x8a6a44,0,1);add(g,new THREE.ConeGeometry(2.2,1.2,4),0x5e3b25,0,2.6).rotation.y=.785;add(g,box(1.0,1.6,.25),0x3a2617,0,.8,1.15)}
- else if(k==='palace'){const lv=s.built.find(b=>b.x===g.position.x&&b.z===g.position.z)?.lv||1;
+ else if(k==='palace'){const lv=(s.built.find(b=>Math.hypot(b.x-g.position.x,b.z-g.position.z)<1)?.lv)||1;
   add(g,box(8,.6,8),0x6a5d4a,0,.3);for(const a of [-3.4,3.4])for(const b of [-3.4,3.4])add(g,box(.6,5,.6),0xd4c39a,a,2.8,b);
   add(g,box(8.2,.5,8.2),0xc9a04a,0,5.4);add(g,new THREE.ConeGeometry(5.8,2.2,4),0xa8432e,0,6.8).rotation.y=.785;
   if(lv>=2)add(g,box(9.2,.4,9.2),0xc9a04a,0,5.9);
-  if(lv>=3){add(g,new THREE.ConeGeometry(1.2,2,4),0xffd54f,0,8.6).rotation.y=.785}
+  if(lv>=3)add(g,new THREE.ConeGeometry(1.2,2,4),0xffd54f,0,8.6).rotation.y=.785;
  }
  else{add(g,box(2.4,.2,2.4),0x4a3523,0,.1);const cg=new THREE.Group();g.add(cg);g.userData.crop=cg;for(const a of [-.7,.7])for(const b of [-.7,.7])add(cg,new THREE.ConeGeometry(.22,.9,5),0x5fae45,a,.55,b)}
 }
@@ -647,12 +689,20 @@ let qmode=0,showPerf=false,bolt=5,flash=0,stepT=0,fpsT=0,fpsN=0,fps=60,lowN=0,la
 function resize(){R.setPixelRatio(high?Math.min(devicePixelRatio,2):1);R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?62:48;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 function updateCompass(){const el=$('compass');if(!el)return;const cb=((yaw*180/Math.PI)%360+360)%360,cards=[['N',0],['NE',45],['E',90],['SE',135],['S',180],['SW',225],['W',270],['NW',315]];let html='';for(const[c,b]of cards){const diff=((b-cb+540)%360)-180;if(Math.abs(diff)<=90)html+=`<span class="cc" style="left:${50+diff/90*46}%">${c}</span>`}if(s.pin){const px=s.pin.x-s.x,pz=s.pin.z-s.z,pb=((Math.atan2(px,-pz)*180/Math.PI)%360+360)%360,diff=((pb-cb+540)%360)-180;if(Math.abs(diff)<=90)html+=`<span class="cc" style="left:${50+diff/90*46}%;color:#ffe600;font-size:13px">▼</span>`}el.innerHTML=html}
-function nearestPrey(range){const list=[...deer.filter(d=>!d.dead).map(d=>({d,g:d.g,hp:d.hp})),...rabbits.filter(r=>!r.dead).map(r=>({d:r,g:r.g,hp:r.hp}))].map(o=>{const dx=o.g.position.x-s.x,dz=o.g.position.z-s.z,dist=Math.hypot(dx,dz);return{...o,dist,ang:Math.atan2(dx,dz)}}).filter(o=>o.dist<=range);return list.sort((a,b)=>a.dist-b.dist)[0]||null}
-function attack(target){const w=game.activeWeapon(),d=target.d,mult=game.perk('keen_edge')?1.25:1,dmg=Math.round(w.dmg*mult);d.hp-=dmg;player.rotation.y=Math.atan2(d.g.position.x-s.x,d.g.position.z-s.z);showHit('-'+dmg+' HP');if(d.hp<=0){d.dead=now+60;d.g.visible=false;const q=w.meat;s.inv.meat+=q;s.inv.fiber+=1;s.stats.meat+=q;game.say('Hunted! +'+q+' meat, +1 fiber');game.xp(30)}else game.say('Hit for '+dmg+' ('+Math.max(0,d.hp)+' HP left)')}
-function attackPredator(p){const w=game.activeWeapon(),mult=game.perk('keen_edge')?1.25:1,dmg=Math.round(w.dmg*mult);p.hp-=dmg;player.rotation.y=Math.atan2(p.g.position.x-s.x,p.g.position.z-s.z);showHit('-'+dmg+' HP');if(p.hp<=0){p.dead=true;p.g.visible=false;p.respawnT=45;s.inv.meat+=3;s.stats.meat+=3;game.say('Slain! +3 meat');game.xp(35)}else game.say((p.kind==='stalker'?'Stalker':'Brute')+' — '+Math.max(0,p.hp)+' HP left');swing=.8}
+function nearestPrey(range){const list=[...deer.filter(d=>!d.dead).map(d=>({d,g:d.g,hp:d.hp})),...rabbits.filter(r=>!r.dead).map(r=>({d:r,g:r.g,hp:r.hp})),...predatorMeshes.filter(p=>!p.dead).map(p=>({d:p,g:p.g,hp:p.hp}))].map(o=>{const dx=o.g.position.x-s.x,dz=o.g.position.z-s.z,dist=Math.hypot(dx,dz);return{...o,dist,ang:Math.atan2(dx,dz)}}).filter(o=>o.dist<=range);return list.sort((a,b)=>a.dist-b.dist)[0]||null}
+function attack(target){const w=game.activeWeapon(),d=target.d;
+ if(w.ranged){if(fireArrow(target)){game.say('Loosed arrow!');return}return}
+ const mult=game.perk('keen_edge')?1.25:1,dmg=Math.round(w.dmg*mult);d.hp-=dmg;player.rotation.y=Math.atan2(d.g.position.x-s.x,d.g.position.z-s.z);showHit('-'+dmg+' HP');
+ if(d.hp<=0){d.dead=now+60;d.g.visible=false;const q=w.meat;s.inv.meat+=q;s.inv.fiber+=1;s.stats.meat+=q;game.say('Hunted! +'+q+' meat, +1 fiber');game.xp(30)}else game.say('Hit for '+dmg+' ('+Math.max(0,d.hp)+' HP left)')}
+function attackPredator(p){const w=game.activeWeapon();
+ if(w.ranged){fireArrow({g:p.g});return}
+ const mult=game.perk('keen_edge')?1.25:1,dmg=Math.round(w.dmg*mult);p.hp-=dmg;player.rotation.y=Math.atan2(p.g.position.x-s.x,p.g.position.z-s.z);showHit('-'+dmg+' HP');
+ if(p.hp<=0){p.dead=true;p.g.visible=false;p.respawnT=45;s.inv.meat+=3;s.stats.meat+=3;game.say('Slain! +3 meat');game.xp(35)}else game.say((p.kind==='stalker'?'Stalker':'Brute')+' — '+Math.max(0,p.hp)+' HP left');swing=.8}
 function lootChest(){for(const[id,x,z,name,loot]of CHESTS){if(s.looted.includes(id))continue;if(Math.hypot(s.x-x,s.z-z)<5){s.looted.push(id);for(const[k,q]of Object.entries(loot))s.inv[k]+=q;game.say('Looted '+name);game.xp(25);return true}}return false}
 function lootWreck(){const w=game.wrecks.find(w=>w.until<now&&game.near(w,5.5));if(!w)return false;w.until=now+180;s.inv.wood+=4;s.inv.fiber+=3;game.say('Salvaged '+w.name);game.xp(18);return true}
 function updateDeer(dt){if(s.under)return;for(const d of deer){if(d.dead){if(now>=d.dead){d.dead=0;d.hp=80;d.g.visible=true;d.g.position.set(d.spawnX,height(d.spawnX,d.spawnZ),d.spawnZ)}continue}const p=d.g.position,dx=s.x-p.x,dz=s.z-p.z,dist=Math.hypot(dx,dz),spook=sneak?6:18;if(dist<spook&&!s.sail)d.fleeT=3.5;let ang,spd;if(d.fleeT>0){d.fleeT-=dt;ang=Math.atan2(p.x-s.x,p.z-s.z);spd=8.5}else{d.wanderT-=dt;if(d.wanderT<=0){d.wanderAngle=Math.random()*6.28;d.wanderT=2+Math.random()*4}const hd=Math.hypot(p.x-d.spawnX,p.z-d.spawnZ);ang=hd>80?Math.atan2(d.spawnX-p.x,d.spawnZ-p.z):d.wanderAngle;spd=1.8}const nx=p.x+Math.sin(ang)*spd*dt,nz=p.z+Math.cos(ang)*spd*dt,nh=height(nx,nz);if(nh>.5&&nh<50){p.x=nx;p.z=nz;p.y=nh;d.g.rotation.y=ang}else{if(d.fleeT>0)d.fleeT=0;else d.wanderAngle=Math.random()*6.28}}for(const r of rabbits){if(r.dead){if(now>=r.dead){r.dead=0;r.hp=24;r.g.visible=true;r.g.position.set(r.spawnX,height(r.spawnX,r.spawnZ),r.spawnZ)}continue}const p=r.g.position,dx=s.x-p.x,dz=s.z-p.z,dist=Math.hypot(dx,dz),spook=sneak?3:8;if(dist<spook)r.t=2;let ang,spd;if(r.t>0){r.t-=dt;ang=Math.atan2(p.x-s.x,p.z-s.z);spd=6}else{ang=r.dir;spd=.6;if(Math.random()<dt*.3)r.dir+=(Math.random()-.5)}const nx=p.x+Math.sin(ang)*spd*dt,nz=p.z+Math.cos(ang)*spd*dt,nh=height(nx,nz);if(nh>.5){p.x=nx;p.z=nz;p.y=nh;r.g.rotation.y=ang}}}
+function tickBirds(dt){for(const b of birds){b.ph+=dt*8;b.dir+=dt*.3;b.a+=dt*.05;b.g.position.set(Math.cos(b.a)*b.r,b.y+Math.sin(b.ph*.5)*2,Math.sin(b.a)*b.r);b.g.rotation.y=-b.a;b.wingL.rotation.z=Math.sin(b.ph)*.5;b.wingR.rotation.z=-Math.sin(b.ph)*.5;}}
+function tickArrows(dt){for(let i=arrows.length-1;i>=0;i--){const a=arrows[i];a.t+=dt*2.5;a.m.position.lerpVectors(a.start,a.end,Math.min(1,a.t));if(a.t>=1){scene.remove(a.m);arrows.splice(i,1);const d=a.target.d||a.target;const w=a.w;const mult=game.perk('keen_edge')?1.25:1,dmg=Math.round(w.dmg*mult);d.hp-=dmg;showHit('-'+dmg+' HP');if(d.hp<=0){if(d.dead!==undefined){d.dead=now+60;d.g.visible=false;s.inv.meat+=w.meat;s.stats.meat+=w.meat;game.say('Arrow killed prey! +'+w.meat+' meat');game.xp(30)}else{d.dead=true;d.g.visible=false;d.respawnT=45;s.inv.meat+=3;s.stats.meat+=3;game.say('Arrow slew a predator! +3 meat');game.xp(35)}}}}}
 function updatePredators(dt){const safe=s.under||diving||s.sail;for(const p of predatorMeshes){if(p.dead){p.respawnT-=dt;if(p.respawnT<=0){p.dead=false;p.hp=p.maxHp;p.g.visible=true;p.g.position.set(p.homeX,height(p.homeX,p.homeZ),p.homeZ);p.state='PATROL'}continue}const pos=p.g.position,dx=s.x-pos.x,dz=s.z-pos.z,dist=Math.hypot(dx,dz);if(!safe&&dist<2.4)p.state='ATTACK';else if(!safe&&dist<26)p.state='CHASE';else p.state='PATROL';let spd,tx,tz;if(p.state==='PATROL'){p.patrolT-=dt;if(p.patrolT<=0){p.patrolAngle=Math.random()*6.28;p.patrolT=2+Math.random()*3}tx=p.homeX+Math.sin(p.patrolAngle)*20;tz=p.homeZ+Math.cos(p.patrolAngle)*20;spd=2.5}else if(p.state==='CHASE'){tx=s.x;tz=s.z;spd=p.kind==='stalker'?7.5:6.5}else{tx=s.x;tz=s.z;spd=0;p.attackCd=Math.max(0,p.attackCd-dt);if(p.attackCd<=0){p.attackCd=1.5;s.hp=Math.max(0,s.hp-p.dmg);showHit('-'+p.dmg+' HP');if(p.kind==='stalker'&&Math.random()<.3)s.bleed=Math.max(s.bleed,1);Snd.ping(150,.15,'sawtooth',.2);game.say(p.kind==='stalker'?'The stalker bites you!':'The brute smashes you!')}}const mx=tx-pos.x,mz=tz-pos.z,ml=Math.hypot(mx,mz);if(ml>.3&&spd>0){const nx=pos.x+mx/ml*spd*dt,nz=pos.z+mz/ml*spd*dt;if(height(nx,nz)>.5){pos.x=nx;pos.z=nz;pos.y=height(pos.x,pos.z);p.g.rotation.y=Math.atan2(mx,mz)}}else if(p.state==='ATTACK')p.g.rotation.y=Math.atan2(dx,dz)}}
 function islands(){
  for(const m of chunks)m.visible=Math.hypot(m.boundingSphere.center.x-s.x,m.boundingSphere.center.z-s.z)-m.boundingSphere.radius<chunkRange;
@@ -660,22 +710,22 @@ function islands(){
  docMarks.forEach((m,i)=>{const d=DOCS[i];m.visible=!s.docs.includes(d.id)&&!!d.under===s.under&&(d.id!=='vault'||game.vaultOpen());m.rotation.y=now*2;m.children[0].position.y=1.3+Math.sin(now*3+i)*.15;if(DOCS[i].under)m.position.y=-59});
  game.trees.forEach((t,i)=>{const g=treeMeshes[i];if(g)g.visible=t.until<now});
  boatG.visible=!!s.boat;if(s.boat){boatG.position.set(s.boat.x,.1+waveH(s.boat.x,s.boat.z)*.8,s.boat.z);boatG.rotation.y=s.boat.ry;raftG.visible=s.boat.k==='raft';hullG.visible=!raftG.visible}
- dogG.visible=!s.under;partnerObj.g.visible=!s.under&&!s.partner.mounted;carG.visible=bikeG.visible=horseG.visible=!s.under;
+ dogG.visible=!s.under;partnerObj.g.visible=!s.under&&!(s.drive||s.ride||s.canter);carG.visible=bikeG.visible=horseG.visible=!s.under;
  skyAndSea();vaultUpdate();
 }
 function vaultUpdate(){vg.visible=s.under;if(!s.under)return;scr.forEach((m,i)=>m.material.color.set(game.vault[i]?0x30ff80:0xff3030));door.position.y+=((game.vaultOpen()?-2.6:2.5)-door.position.y)*.05;const dx=11*Math.sin(now*.5),dz=2+10*Math.sin(now*.83);drone.position.set(dx,1.8,dz);game.sentry(VAULT.x+dx,VAULT.z+dz,sneak)}
 function interact(){
- if(s.drive){s.drive=false;s.x=s.car.x+3;s.z=s.car.z;s.partner.mounted=false;game.say('Exited car');return}
- if(s.ride){s.ride=false;s.x=s.bike.x+2;s.z=s.bike.z;s.partner.mounted=false;game.say('Dismounted bike');return}
- if(s.canter){s.canter=false;s.x=s.horse.x+2;s.z=s.horse.z;s.partner.mounted=false;game.say('Dismounted horse');return}
+ if(s.drive){s.drive=false;s.x=s.car.x+3;s.z=s.car.z;s.partner.x=s.x-2;s.partner.z=s.z;s.partner.mounted=false;game.say('Exited car');return}
+ if(s.ride){s.ride=false;s.x=s.bike.x+2;s.z=s.bike.z;s.partner.x=s.x-2;s.partner.z=s.z;s.partner.mounted=false;game.say('Dismounted bike');return}
+ if(s.canter){s.canter=false;s.x=s.horse.x+2;s.z=s.horse.z;s.partner.x=s.x-2;s.partner.z=s.z;s.partner.mounted=false;game.say('Dismounted horse');return}
  if(s.sail){game.land(player.rotation.y);return}
  if(lootChest())return;
  const w=game.activeWeapon();
  const predInRange=predatorMeshes.filter(p=>!p.dead).map(p=>({p,d:Math.hypot(p.g.position.x-s.x,p.g.position.z-s.z)})).filter(o=>o.d<=w.range+1).sort((a,b)=>a.d-b.d)[0];
  if(predInRange){attackPredator(predInRange.p);return}
- if(!s.under&&Math.hypot(s.x-s.car.x,s.z-s.car.z)<5){s.drive=true;s.sail=s.ride=s.canter=s.fly=false;s.car.ry=player.rotation.y;s.partner.mounted=true;game.say('Lyra hops in beside you');return}
- if(!s.under&&Math.hypot(s.x-s.bike.x,s.z-s.bike.z)<5){s.ride=true;s.sail=s.drive=s.canter=s.fly=false;s.bike.ry=player.rotation.y;s.partner.mounted=true;game.say('Lyra hops on the back of the bike');return}
- if(!s.under&&Math.hypot(s.x-s.horse.x,s.z-s.horse.z)<5){s.canter=true;s.sail=s.drive=s.ride=s.fly=false;s.horse.ry=player.rotation.y;s.partner.mounted=true;game.say('Lyra mounts behind you');return}
+ if(!s.under&&Math.hypot(s.x-s.car.x,s.z-s.car.z)<5){s.drive=true;s.sail=s.ride=s.canter=s.fly=false;s.car.ry=player.rotation.y;s.partner.mounted=true;s.partner.x=s.x;s.partner.z=s.z;game.say('Lyra hops in beside you');return}
+ if(!s.under&&Math.hypot(s.x-s.bike.x,s.z-s.bike.z)<5){s.ride=true;s.sail=s.drive=s.canter=s.fly=false;s.bike.ry=player.rotation.y;s.partner.mounted=true;s.partner.x=s.x;s.partner.z=s.z;game.say('Lyra hops on the back of the bike');return}
+ if(!s.under&&Math.hypot(s.x-s.horse.x,s.z-s.horse.z)<5){s.canter=true;s.sail=s.drive=s.ride=s.fly=false;s.horse.ry=player.rotation.y;s.partner.mounted=true;s.partner.x=s.x;s.partner.z=s.z;game.say('Lyra mounts behind you');return}
  if(game.board())return;
  if(game.crateNear()){show('crate');return}
  if(lootWreck())return;
@@ -697,6 +747,7 @@ const ITEMS={wood:'Building material',stone:'Building material',fiber:'Plant fib
 const panel={
  journal:()=>'<h3>Main story</h3>'+MAIN.map(([n,d])=>`<p>${s.done.includes(n)?'✅':'⬜'} ${d}</p>`).join('')+(s.ending?'<p><b>The signal is sent. Rescue is coming, and the islands are yours.</b></p>':'')+'<h3>Side missions</h3>'+SIDE.map(([n,d])=>`<p>${s.done.includes(n)?'✅':'⬜'} ${d}</p>`).join('')+'<h3>Records</h3>'+(s.docs.map(id=>{const d=DOCS.find(x=>x.id===id);return d?`<p><b>${d.t}</b><br>${d.x}</p>${/^Recording/.test(d.t)?`<button data-a="speak:${d.id}">▶ Play recording</button>`:''}`:''}).join('')||'<p>None found yet.</p>')+'<h3>Field guide</h3>'+(s.guide.map(k=>`<p><b>${GUIDE[k][0]}</b>: ${GUIDE[k][1]}</p>`).join('')||'<p>Gather, hunt and fish to fill it in.</p>')+'<h3>Photos</h3>'+(Object.entries(s.photos).map(([i,u])=>`<p><b>${PLACES[i].n}</b><br><img src="${u}" style="width:100%;border-radius:6px"></p>`).join('')||'<p>Stand near a landmark and tap 📷.</p>')+'<h3>Discoveries</h3>'+PLACES.map((p,i)=>`<p>${s.found.includes(i)?'<b>'+p.n+'</b>: '+p.l:'Undiscovered'}</p>`).join(''),
  selftest:()=>runSelfTest(),doc:()=>lastDoc?`<h3>${lastDoc.t}</h3><p>${lastDoc.x}</p>${/^Recording/.test(lastDoc.t)?`<button data-a="speak:${lastDoc.id}">▶ Play recording</button>`:''}`:'',
+ crew:()=>`<h3>Crew tasks</h3>`+game.men.map(m=>`<p><b>${m.name}</b> — ${m.job}${m.moving?' (working)':''}${m.hauling?' (hauling)':''}</p>`).join('')+`<h3>Women tasks</h3>`+game.women.map(w=>`<p><b>${w.name}</b> — ${w.job}${w.moving?' (working)':''}</p>`).join(''),
  skills:()=>`<h3>Survivor skills · level ${s.level}</h3><p>XP ${Math.floor(s.xp)} / ${xpNeed(s.level)} · ${s.sp} skill points</p>`+PERKS.map(([id,n,d,c])=>s.perks.includes(id)?`<p>✅ <b>${n}</b>: ${d}</p>`:`<button data-a="unlock:${id}" ${s.sp<c?'disabled':''}>${n} · ${d} · ${c} SP</button>`).join(''),
  map:()=>'<h3>World map</h3><canvas id="mapCanvas" width="600" height="380" style="width:100%;border-radius:8px;touch-action:none"></canvas><p style="font-size:11px">Tap the map to drop a pin.</p><button data-a="setbase">📌 Set base here</button><button data-a="home">🏠 Go to base</button>'+PLACES.map((p,i)=>i===0||s.found.includes(i)?`<button data-a="go:${i}">Travel: ${p.n} (${Math.round(Math.hypot(p.x-s.x,p.y-s.z))} m)</button><button data-a="pin:${i}">📍 Pin ${p.n}</button>`:'').join(''),
  bag:()=>'<h3>Backpack</h3>'+game.ownedWeapons().map(k=>`<button data-a="equip:${k}">${s.weapon===k?'✅ ':''}${WEAPONS[k].icon} ${WEAPONS[k].name} (${WEAPONS[k].dmg} dmg, ${WEAPONS[k].range} m)</button>`).join('')+(Object.entries(s.inv).filter(([,q])=>q).map(([k,q])=>`<p><b>${k} × ${q}</b><br>${ITEMS[k]}</p>${['berry','cooked','water','meat','fish','bandage','remedy','splint'].includes(k)?`<button data-a="eat:${k}">Use 1</button>`:''}<button data-a="drop:${k}">Discard 1</button>`).join('')||'<p>Empty.</p>'),
@@ -717,12 +768,13 @@ const actions={
  dogcmd:cmd=>{if(s.dog){s.dog.mode=cmd;if(cmd==='stay'){s.dog.stayX=s.x;s.dog.stayZ=s.z}}$('dogBar').hidden=true;showHit(cmd.toUpperCase());game.say('Dog: '+cmd)},
  pcmd:cmd=>{
   if(cmd==='care'){if(s.partner.careCd>0)return game.say('Lyra needs a moment');s.partner.careCd=12;s.hp=Math.min(100,s.hp+25);s.bleed=0;s.infection=Math.max(0,s.infection-30);heartT=1.8;showHit('❤️ +25 HP');Snd.ping(880,.15,'sine',.15);game.say('Lyra tends your wounds and kisses your cheek. (+25 HP)')}
+  else if(cmd==='dance'){s.partner.danceT=6;showHit('💃 DANCING');game.say('Lyra dances for you')}
   else{s.partner.mode=cmd;showHit('LYRA: '+cmd.toUpperCase());game.say('Lyra: '+cmd)}
   $('partnerBar').hidden=true;
  },
  crew:cmd=>{
-  for(const m of game.men){if(cmd==='care')continue;m.job=cmd==='builder'?'builder':cmd==='guard'?'guard':cmd==='cook'?'cook':cmd==='gatherer'?'gatherer':cmd==='follow'?'gatherer':m.job}
-  for(const w of game.women){w.job=cmd==='care'?'caretaker':cmd==='cook'?'cook':cmd==='gatherer'?'gatherer':'caretaker'}
+  for(const m of game.men){m.job=cmd==='care'?m.job:cmd==='builder'?'builder':cmd==='guard'?'guard':cmd==='cook'?'cook':cmd==='gatherer'?'gatherer':cmd==='follow'?'gatherer':m.job}
+  for(const w of game.women){w.job=cmd==='care'?'caretaker':cmd==='cook'?'cook':cmd==='gatherer'?'gatherer':cmd==='follow'?'caretaker':'caretaker'}
   showHit('CREW: '+cmd.toUpperCase());game.say('Crew reassigned: '+cmd);$('crewBar').hidden=true;
  },
  unlock:id=>{game.unlock(id);show('skills')},pin:i=>{s.pin={x:PLACES[i].x,z:PLACES[i].y};show('map')},open:k=>{if(!k)planK=null;show(k)},interact,jump:()=>{if(s.fly){s.flyY=clamp(s.flyY+8,0,90);return}if(diving){diving=false;game.say('Surfacing');return}if(!jumpY&&!s.sprain&&!s.sail)vy=7},
@@ -763,7 +815,7 @@ const rx=$('radar').getContext('2d');
 $('radar').onpointerdown=e=>{const r=$('radar').getBoundingClientRect();s.pin={x:s.x+((e.clientX-r.left)/r.width-.5)*2*range,z:s.z+((e.clientY-r.top)/r.height-.5)*2*range}};
 function radar(){rx.fillStyle='#4d5a3a';rx.fillRect(0,0,256,256);const dot=(x,z,c,r=5,edge)=>{let dx=(x-s.x)/range*128,dz=(z-s.z)/range*128,l=Math.hypot(dx,dz);if(l>112){if(!edge)return;dx*=112/l;dz*=112/l}rx.fillStyle=c;rx.beginPath();rx.arc(128+dx,128+dz,r,0,7);rx.fill()};road.forEach((p,i)=>i%3||dot(p.x,p.z,'#b59568',3));deer.forEach(d=>d.dead||dot(d.g.position.x,d.g.position.z,'#e8b070',3));rabbits.forEach(r=>r.dead||dot(r.g.position.x,r.g.position.z,'#f2e8dc',2));predatorMeshes.forEach(p=>p.dead||dot(p.g.position.x,p.g.position.z,p.kind==='stalker'?'#ff4040':'#ff8040',5));game.wrecks.forEach(w=>w.until<now&&dot(w.x,w.z,'#ffc145',4));s.built.forEach(b=>dot(b.x,b.z,'#ff8a1c'));game.men.forEach(m=>dot(m.x,m.z,'#6fe0ff',4));game.women.forEach(w=>dot(w.x,w.z,'#ff7ac8',4));PLACES.forEach(p=>dot(p.x,p.y,'#'+p.c.toString(16).padStart(6,'0'),8,true));if(s.pin)dot(s.pin.x,s.pin.z,'#ffe600',9,true);rx.save();rx.translate(128,128);rx.rotate(Math.PI-player.rotation.y);rx.fillStyle='#fff4';rx.beginPath();rx.moveTo(0,0);rx.arc(0,0,55,-2.1,-1.05);rx.fill();rx.fillStyle='#fff';rx.beginPath();rx.moveTo(0,-13);rx.lineTo(8,9);rx.lineTo(-8,9);rx.fill();rx.restore();rx.fillStyle='#fff';rx.font='bold 24px sans-serif';rx.fillText('N',120,28)}
 function hud(){$('wpnBtn').textContent=game.activeWeapon().icon;fogReveal(s.x,s.z,230);for(const b of s.built)if(b.k==='watchtower'&&game.ready(b))fogReveal(b.x,b.z,450);$('pill').textContent=`LV ${s.level} · ${Math.round(s.xp/xpNeed(s.level)*100)}%${s.sp?' · +'+s.sp+' SP':''}`;$('o2').hidden=!submerged&&s.oxygen>=game.maxO2()-.5;$('o2t').textContent=Math.round(s.oxygen/game.maxO2()*100)+'%';$('o2f').style.width=clamp(s.oxygen/game.maxO2()*100,0,100)+'%';$('hp').firstChild.style.width=s.hp+'%';$('hp').lastChild.textContent=Math.ceil(s.hp)+'/100';$('needs').innerHTML=[['stamina','#e8c84a'],['energy','#a57be0'],['hunger','#d98a3a'],['thirst','#48a8e0'],['warmth','#e8604a']].map(([k,c])=>`<div class="bar" title="${k}"><i style="width:${s[k]}%;background:${c}"></i></div>`).join('');const z=PLACES.reduce((a,p)=>Math.hypot(p.x-s.x,p.y-s.z)<Math.hypot(a.x-s.x,a.y-s.z)?p:a);$('zone').textContent=' · '+z.z;$('treat').hidden=!(s.bleed||s.sprain||s.infection);$('obj').textContent='📍 '+(MAIN.find(([n])=>!s.done.includes(n))?.[1]||'Story complete. Explore freely');$('buffs').textContent=(s.sail?'⛵':'')+(s.drive?'🚗':'')+(s.ride?'🏍️':'')+(s.canter?'🐎':'')+(s.fly?'🕊️':'')+(diving?'🤿':'')+(s.bleed?'🩸':'')+(s.sprain?'🦵':'')+(s.infection?'🤒':'')+(s.energy<25?'😴':'')+(s.pot?s.pot.t>0?'🍳':'🍽️':'')+(sneak?'🤫':'')+(s.inv.axe?'🪓':'')+(s.rain?'💧':'')+(s.built.some(b=>b.k==='campfire'&&game.near(b,9))?'🔥':'');$('weather').textContent=`${s.storm?'⛈':s.rain?'🌧':s.time<6||s.time>=19?'🌙':'☀️'} ${String(s.time|0).padStart(2,'0')}:00`;const i=s.inv;$('bag').innerHTML=`🎒<div style="font-size:9px">${Object.values(i).reduce((a,b)=>a+b)}</div>`;for(const[id,icon,q]of[['food','🍖',i.cooked+i.berry],['water','💧',i.water],['campfire','🔥',Math.min(i.wood/5,i.stone/2)|0],['shelter','⛺',Math.min(i.wood/12,i.fiber/6)|0]])$(id).innerHTML=icon+`<small>${q}</small>`;updateCompass();radar()}
-function applyQ(h){high=h;sun.castShadow=h;scene.fog.far=h?600:350;grass.count=h?800:250;chunkRange=h?650:380;resize()}
+function applyQ(h){high=h;sun.castShadow=h;scene.fog.far=h?600:350;grass.count=h?900:250;chunkRange=h?650:380;resize()}
 function savePrefs(){try{localStorage.setItem('test1.prefs',JSON.stringify({q:qmode,m:Snd.muted}))}catch{}}
 try{const p=JSON.parse(localStorage.getItem('test1.prefs'));if(p){qmode=p.q|0;Snd.mute(!!p.m)}}catch{}
 applyQ(qmode!==2);
@@ -784,17 +836,16 @@ R.setAnimationLoop(()=>{
  const prevX=s.x,prevZ=s.z,prevH=height(prevX,prevZ);
  if(len>.05){
   if(s.sail){s.boat.x+=ix*baseSpd*dt;s.boat.z+=iz*baseSpd*dt;s.boat.ry=Math.atan2(ix,iz);s.x=s.boat.x;s.z=s.boat.z;player.rotation.y=s.boat.ry}
-  else if(s.drive){s.car.x+=ix*baseSpd*dt;s.car.z+=iz*baseSpd*dt;s.car.ry=Math.atan2(ix,iz);s.x=s.car.x;s.z=s.car.z;player.rotation.y=s.car.ry}
-  else if(s.ride){s.bike.x+=ix*baseSpd*dt;s.bike.z+=iz*baseSpd*dt;s.bike.ry=Math.atan2(ix,iz);s.x=s.bike.x;s.z=s.bike.z;player.rotation.y=s.bike.ry}
-  else if(s.canter){s.horse.x+=ix*baseSpd*dt;s.horse.z+=iz*baseSpd*dt;s.horse.ry=Math.atan2(ix,iz);s.x=s.horse.x;s.z=s.horse.z;player.rotation.y=s.horse.ry}
+  else if(s.drive){s.car.x+=ix*baseSpd*dt;s.car.z+=iz*baseSpd*dt;s.car.ry=Math.atan2(ix,iz);s.x=s.car.x;s.z=s.car.z;player.rotation.y=s.car.ry;s.partner.x=s.x;s.partner.z=s.z}
+  else if(s.ride){s.bike.x+=ix*baseSpd*dt;s.bike.z+=iz*baseSpd*dt;s.bike.ry=Math.atan2(ix,iz);s.x=s.bike.x;s.z=s.bike.z;player.rotation.y=s.bike.ry;s.partner.x=s.x;s.partner.z=s.z}
+  else if(s.canter){s.horse.x+=ix*baseSpd*dt;s.horse.z+=iz*baseSpd*dt;s.horse.ry=Math.atan2(ix,iz);s.x=s.horse.x;s.z=s.horse.z;player.rotation.y=s.horse.ry;s.partner.x=s.x;s.partner.z=s.z}
   else{s.x+=ix*baseSpd*dt;s.z+=iz*baseSpd*dt;player.rotation.y=Math.atan2(ix,iz)}
   if(s.fly){s.flyY=clamp(s.flyY+(keys.has('Space')?10*dt:0)-(keys.has('KeyC')?10*dt:0),0,90);if(s.flyY<=0)s.fly=false}
  }
  if(s.fly&&!len){if(keys.has('Space'))s.flyY=clamp(s.flyY+10*dt,0,90);if(keys.has('KeyC')){s.flyY=Math.max(0,s.flyY-10*dt);if(s.flyY<=0)s.fly=false}}
  if(sprint&&!s.fly&&!s.drive&&!s.ride&&!s.canter){const newH=height(s.x,s.z),dist=Math.hypot(s.x-prevX,s.z-prevZ);if(dist>.01&&(prevH-newH)/dist>.5&&Math.random()<dt*1.2)game.hurt('sprain')}
  resting=len<.1;
- game.tickFish(now,len>.1);game.tick(dt,sprint,resting);game.tickCrowd(dt,now);syncBuilt();updateDeer(dt);updatePredators(dt);tickDog(dt);tickPartner(dt);
- /* AUTO gather/hunt */
+ game.tickFish(now,len>.1);game.tick(dt,sprint,resting);game.tickCrowd(dt,now);syncBuilt();updateDeer(dt);updatePredators(dt);tickDog(dt);tickPartner(dt);tickBirds(dt);tickArrows(dt);
  if(auto===1&&swing<=0&&!s.sail&&!s.under&&!game.line){if(game.gather(now))swing=.8}
  else if(auto===2&&swing<=0&&!s.sail&&!s.under){const d=nearestPrey(game.activeWeapon().range);if(d){swing=.8;attack(d)}else{const p=predatorMeshes.filter(p=>!p.dead&&Math.hypot(p.g.position.x-s.x,p.g.position.z-s.z)<game.activeWeapon().range+1)[0];if(p){attackPredator(p)}}}
  if(jumpY>0||vy>0){vy-=22*dt;jumpY+=vy*dt;if(jumpY<=0){jumpY=0;vy=0}}
@@ -803,12 +854,12 @@ R.setAnimationLoop(()=>{
  if(diving){s.oxygen=Math.max(0,s.oxygen-dt*3.2);if(s.oxygen<=0){diving=false;s.hp=Math.max(1,s.hp-8);game.say('Out of air!')}}else s.oxygen=Math.min(game.maxO2(),s.oxygen+dt*10);
  syncVehicles();
  const inVeh=s.drive||s.ride||s.canter;
- player.visible=true; // FIX: never hide player; just place on vehicle
+ player.visible=mode!==3;
  const seatY=inVeh?(s.drive?1.15:s.ride?1.0:1.35):0;
  player.position.set(s.x,gy+jumpY+s.flyY-(diving?.7:0)+seatY,s.z);
  if(inVeh)player.rotation.y=s.drive?s.car.ry:s.ride?s.bike.ry:s.horse.ry;
  animate(dt,len,sprint);fishing();
- game.men.forEach((m,i)=>{const o=menMeshes[i];o.g.visible=!s.under});game.women.forEach((w,i)=>{const o=womenMeshes[i];o.g.visible=!s.under});animateCrowd(dt);animatePartner(dt);
+ game.men.forEach((m,i)=>{menMeshes[i].g.visible=!s.under});game.women.forEach((w,i)=>{womenMeshes[i].g.visible=!s.under});animateCrowd(dt);animatePartner(dt);
  islands();
  if(planK){const gx=s.x+Math.sin(player.rotation.y)*3,gz=s.z+Math.cos(player.rotation.y)*3;planPos={x:gx,z:gz,rot:planRot*Math.PI/4};const g=ghosts[planK];g.visible=true;g.position.set(gx,height(gx,gz)+.01,gz);g.rotation.y=planRot*Math.PI/4;const why=game.check(planK,gx,gz);ghostMat.color.setHex(why?0xff4444:0x5aff7a);$('plan').hidden=false;$('planinfo').textContent=planK+(why?' — '+why:'')}else{Object.values(ghosts).forEach(g=>g.visible=false);$('plan').hidden=true}
  const camD=(mode===1?22:mode===2?8:14)*zoom;
@@ -823,6 +874,7 @@ R.setAnimationLoop(()=>{
  if(diving){scene.fog.color.setHex(0x0b3a4a);scene.fog.near=2;scene.fog.far=40}else scene.fog.near=0;
  rain.visible=s.rain&&!s.under;if(rain.visible){for(let i=0;i<1200;i++){const y=(rp[i*3+1]-dt*28)%40;rp[i*3+1]=y<0?40:y}rainGeo.attributes.position.needsUpdate=true;rain.position.set(s.x-s.x%10-10,gy-5,s.z-s.z%10-10);if(Math.random()<dt*.2){Snd.thunder();flash=.5}}
  if((stepT-=dt)<=0&&len>.2){stepT=.42/baseSpd*6;Snd.step()}
+ growGrass(s.x,s.z);growFlowers(s.x,s.z);tickLeaves(dt,s.x,s.z);
  R.render(scene,cam);
  if(game.msg){$('toast').textContent=game.msg;game.msg='';toastT=4}
  if((toastT-=dt)<=0)$('toast').textContent='';
